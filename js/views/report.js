@@ -1610,10 +1610,15 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
     menuPanel.className = 'report-card__menu';
     const canManage = canManageOwnPost(chat, isOwn);
     const remainingMs = getRemainingEditWindowMs(chat);
-    const ownActions = isOwn
+    // Editing closes after 15 minutes; deleting your own post or reply is
+    // always allowed (the server has never limited it, and the mobile app
+    // offers it at any time).
+    const isReplyCard = Boolean(chat.replyTo && chat.replyTo.chatId);
+    const ownActions = isOwn && !chat.isAdmin
         ? (canManage
-            ? `<button type="button" class="report-card__menu-item" data-action="edit">Edit post (${formatWindowMinutesLeft(remainingMs)})</button><button type="button" class="report-card__menu-item report-card__menu-item--danger" data-action="delete">Delete post</button>`
-            : '<button type="button" class="report-card__menu-item" disabled>Your edit/delete window has ended</button>')
+            ? `<button type="button" class="report-card__menu-item" data-action="edit">Edit ${isReplyCard ? 'reply' : 'post'} (${formatWindowMinutesLeft(remainingMs)})</button>`
+            : '')
+          + `<button type="button" class="report-card__menu-item report-card__menu-item--danger" data-action="delete">Delete ${isReplyCard ? 'reply' : 'post'}</button>`
         : '';
     menuPanel.innerHTML = `${ownActions}<button type="button" class="report-card__menu-item" data-action="share">Share post link</button><button type="button" class="report-card__menu-item" data-action="mute-user">Mute this person</button><button type="button" class="report-card__menu-item" data-action="mute-post">Mute this post</button><button type="button" class="report-card__menu-item" data-action="bookmark">Save as bookmark</button>`;
     menuWrap.appendChild(menuPanel);
@@ -1663,14 +1668,7 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
         }
 
         if (action === 'delete') {
-            const latestRemainingMs = getRemainingEditWindowMs(chat);
-            if (latestRemainingMs <= 0) {
-                window.lwToast?.('Delete window expired (15 minutes).');
-                menuWrap.classList.remove('is-open');
-                el.classList.remove('report-card--menu-open');
-                return;
-            }
-            const confirmed = window.confirm('Delete this post? This cannot be undone.');
+            const confirmed = window.confirm(`Delete this ${isReplyCard ? 'reply' : 'post'}? This cannot be undone.`);
             if (!confirmed) {
                 menuWrap.classList.remove('is-open');
                 el.classList.remove('report-card--menu-open');
@@ -1680,7 +1678,7 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
             if (!deleted.ok) {
                 window.lwToast?.(deleted.error || 'Could not delete post.');
             } else {
-                window.lwToast?.('Post deleted.');
+                window.lwToast?.(isReplyCard ? 'Reply deleted.' : 'Post deleted.');
                 await loadChatHistory();
             }
         }
