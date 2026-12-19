@@ -427,9 +427,15 @@
 
     function openAnnouncement(el, id) {
         const update = id && (el._lwUpdates || []).find((u) => String(u.id) === String(id));
-        // The News tab lists every announcement; a single story opens at its publisher.
-        if (update?.url && /^https?:\/\//i.test(update.url)) window.open(update.url, '_blank', 'noopener');
-        else window.LWRouter?.navigate('notifications');
+        // As on the phone: the News tab, with this story open in the reader
+        // at the paragraph that names your town.
+        (document.querySelector('#bottom_nav_wrapper [data-nav="news"]') || { click() { window.LWRouter?.navigate('chat'); } }).click();
+        if (!update) return;
+        const term = update.relevance === 'city' ? myArea().city : '';
+        setTimeout(async () => {
+            const opened = await window.LWNews?.openArticleById(update.id, term);
+            if (!opened && update.url && /^https?:\/\//i.test(update.url)) window.open(update.url, '_blank', 'noopener');
+        }, 250);
     }
 
     // ============================================================
@@ -488,6 +494,32 @@
     let busy = false;
     let lastRun = 0;
 
+    // The rest of the phone's Home arrangement: the outage-pace tiles sit
+    // with the light history, and "More insights" stays closed until asked.
+    function mountPhoneLayout(home) {
+        // Real page only — the loading skeleton has look-alike blocks.
+        home = document.getElementById('realPageContent') || home;
+        const tiles = home.querySelector('.lw-stat-grid.lwx-stat-grid-2');
+        const history = home.querySelector('.lw-section--history');
+        if (tiles && history) history.insertAdjacentElement('afterend', tiles);
+        const insights = home.querySelector('.lw-section--insights');
+        const head = insights?.querySelector('.lw-section__head');
+        if (insights && head && !head.dataset.toggle) {
+            head.dataset.toggle = '1';
+            head.setAttribute('role', 'button');
+            head.setAttribute('tabindex', '0');
+            head.setAttribute('aria-expanded', 'false');
+            head.insertAdjacentHTML('beforeend', '<svg class="lw-insights-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+            insights.classList.add('lw-insights-closed');
+            const flip = () => {
+                const closed = insights.classList.toggle('lw-insights-closed');
+                head.setAttribute('aria-expanded', closed ? 'false' : 'true');
+            };
+            head.addEventListener('click', flip);
+            head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+        }
+    }
+
     function mount() {
         if (els) return els;
         const home = document.getElementById('view-home');
@@ -509,9 +541,11 @@
         // The status hero and the weather share one row here, so your
         // report and the announcements follow that row; emergency
         // contacts close the page.
+        // Phone order: status, your report, announcements, then weather.
         const row = anchor.closest('.lwx-row') || anchor;
-        row.insertAdjacentElement('afterend', ann);
-        row.insertAdjacentElement('afterend', report);
+        anchor.insertAdjacentElement('beforebegin', report);
+        anchor.insertAdjacentElement('beforebegin', ann);
+        mountPhoneLayout(home);
         const last = document.getElementById('lwxTodaySummaryCard') || document.getElementById('achievementCard');
         (last?.parentNode || row.parentNode).appendChild(ecg);
         ann.addEventListener('click', (e) => {

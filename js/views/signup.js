@@ -64,6 +64,8 @@
         if (!window.visualViewport) return;
         const root = document.documentElement;
         const sync = () => {
+            // Kept steady by services/keyboard.js while the keyboard is up.
+            if (window.LWKeyboard) { window.LWKeyboard.refresh(); return; }
             root.style.setProperty('--lw-viewport-height', `${window.visualViewport.height}px`);
         };
         sync();

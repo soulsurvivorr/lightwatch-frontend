@@ -148,6 +148,10 @@ if (document.readyState === 'complete') {
 // ---- Reliable full-screen height for mobile (keyboard resize fix) ----
 function initViewportHeightFix() {
     function setAppVh() {
+        // services/keyboard.js owns this value: it keeps the height the
+        // screen had before the keyboard opened, so nothing re-lays out
+        // (and jumps) when a field is tapped.
+        if (window.LWKeyboard) { window.LWKeyboard.refresh(); return; }
         const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         document.documentElement.style.setProperty('--app-vh', `${height}px`);
     }

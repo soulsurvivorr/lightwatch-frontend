@@ -42,7 +42,7 @@
   html.lw-view-login {
       height: 100vh;
       height: 100svh;
-      height: 100dvh;
+      height: var(--app-vh, 100svh); /* steady while the keyboard is up */
       overflow-y: auto !important; /* Allow scrolling for keyboard */
       overflow-x: hidden !important;
       overscroll-behavior: none;
@@ -73,7 +73,7 @@
   body.lw-view-login {
       height: 100vh;
       height: 100svh;
-      height: 100dvh;
+      height: var(--app-vh, 100svh);
       overscroll-behavior: none;
   }
 
@@ -241,8 +241,11 @@
    guaranteed to match desktop/laptop rather than relying on the
    absence of a cap further up the file. Same rules as the 769px
    block, just pinned to this breakpoint. */
-@media (min-width: 2048px) and (min-height: 1111px) {
-  .login-shell {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media (min-width: 2048px) {
+  html.lw-h-min1111 .login-shell {
     width: 100%;
     max-width: none;
     height: 100vh;
@@ -255,31 +258,31 @@
     overflow: hidden;
   }
 
-  .login-visual {
+  html.lw-h-min1111 .login-visual {
     display: flex;
   }
 
-  body:has(#view-login:not([hidden])),
-  body.lw-view-login {
+  html.lw-h-min1111 body:has(#view-login:not([hidden])),
+  html.lw-h-min1111 body.lw-view-login {
     position: fixed;
     inset: 0;
     height: 100vh;
     overflow: hidden !important; /* No scrolling on very large desktop */
   }
 
-  html:has(#view-login:not([hidden])),
-  html.lw-view-login {
+  html.lw-h-min1111 html:has(#view-login:not([hidden])),
+  html.lw-h-min1111 html.lw-view-login {
     height: 100vh;
     overflow: hidden !important;
   }
 
-  .login-visual,
-  .login-form-side {
+  html.lw-h-min1111 .login-visual,
+  html.lw-h-min1111 .login-form-side {
     border-radius: 0;
     box-shadow: none;
   }
 
-  .login-form-side {
+  html.lw-h-min1111 .login-form-side {
     overflow-y: auto !important;
     min-height: 0;
   }
@@ -419,17 +422,20 @@
   margin-top: 8px;
 }
 
+/* services/keyboard.js slides a form up (with `translate`) only by
+   the amount its focused field is covered by the keyboard. */
 .login-box,
-.signup-wrap {
-    transition: transform 0.35s ease;
+.signup-wrap,
+[data-kb-shift] {
+    transition: translate 0.25s ease;
 }
 
 .login-box.keyboard-open {
-    transform: translateY(var(--login-keyboard-offset));
+    transform: none;
 }
 
 .signup-wrap.keyboard-open {
-    transform: translateY(var(--signup-keyboard-offset));
+    transform: none;
 }
 
 /* Hero: logo badge + wordmark + typewriter tagline, centered above the card */
@@ -1171,82 +1177,85 @@ a.btn.btn--ghost.login-create-btn:focus-visible,
 
 /* Samsung S9+ and similar larger modern devices (~412px width, ~846px height)
    Reduce font sizes and spacing specifically for this device range */
-@media (min-width: 400px) and (max-width: 440px) and (min-height: 800px) and (max-height: 860px) {
-  .login-form-side {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media (min-width: 400px) and (max-width: 440px) {
+  html.lw-h-min800.lw-h-max860 .login-form-side {
     padding: 14px 18px;
     padding-top: calc(14px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
-  .login-box__brand,
-  .login-hero {
+  html.lw-h-min800.lw-h-max860 .login-box__brand,
+  html.lw-h-min800.lw-h-max860 .login-hero {
     margin-bottom: 1rem;
   }
 
-  .login-logo-badge {
+  html.lw-h-min800.lw-h-max860 .login-logo-badge {
     width: 78px;
     height: 78px;
   }
 
-  .login-logo-badge img {
+  html.lw-h-min800.lw-h-max860 .login-logo-badge img {
     width: 46px;
     height: 46px;
   }
 
-  .login-wordmark {
+  html.lw-h-min800.lw-h-max860 .login-wordmark {
     font-size: 1.55rem;
   }
 
-  .brand-loop-text {
+  html.lw-h-min800.lw-h-max860 .brand-loop-text {
     font-size: 0.88rem;
   }
 
-  .login-box h2 {
+  html.lw-h-min800.lw-h-max860 .login-box h2 {
     font-size: 1rem;
     margin-bottom: 3px;
   }
 
-  .login-box__subtitle {
+  html.lw-h-min800.lw-h-max860 .login-box__subtitle {
     font-size: 0.72rem;
     margin-bottom: 12px;
   }
 
-  .field {
+  html.lw-h-min800.lw-h-max860 .field {
     gap: 2px;
   }
 
-  .field__label {
+  html.lw-h-min800.lw-h-max860 .field__label {
     font-size: 0.52rem;
   }
 
-  .field__input {
+  html.lw-h-min800.lw-h-max860 .field__input {
     padding: 8px 12px;
     font-size: max(16px, 0.82rem);
   }
 
-  .field-row {
+  html.lw-h-min800.lw-h-max860 .field-row {
     margin: 10px 0 4px 0;
   }
 
-  .remember-me-label {
+  html.lw-h-min800.lw-h-max860 .remember-me-label {
     font-size: 0.6rem;
   }
 
-  .divider {
+  html.lw-h-min800.lw-h-max860 .divider {
     margin: 8px 0 6px;
     font-size: 0.65rem;
   }
 
-  .signup-prompt {
+  html.lw-h-min800.lw-h-max860 .signup-prompt {
     font-size: calc(0.6rem + 2px);
     margin-top: 10px;
   }
 
-  .login-footer {
+  html.lw-h-min800.lw-h-max860 .login-footer {
     bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 
-  .login-footer p {
+  html.lw-h-min800.lw-h-max860 .login-footer p {
     font-size: calc(0.46rem + 1px);
   }
 }
@@ -1256,45 +1265,48 @@ a.btn.btn--ghost.login-create-btn:focus-visible,
    ============================================================ */
 
 /* Short viewports (e.g. phones in landscape mode) */
-@media (max-width: 768px) and (max-height: 700px) {
-  .login-form-side {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media (max-width: 768px) {
+  html.lw-h-max700 .login-form-side {
     padding: 12px 24px;
     padding-top: calc(12px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
-  .login-box__brand,
-  .login-hero {
+  html.lw-h-max700 .login-box__brand,
+  html.lw-h-max700 .login-hero {
     margin-bottom: 0.6rem;
   }
 
-  .login-box h2 {
+  html.lw-h-max700 .login-box h2 {
     font-size: 1.15rem;
     margin-bottom: 2px;
   }
 
-  .login-box__subtitle {
+  html.lw-h-max700 .login-box__subtitle {
     font-size: 0.65rem;
     margin-bottom: 6px;
   }
 
-  .field-row {
+  html.lw-h-max700 .field-row {
     margin: 6px 0 3px 0;
   }
 
-  .divider {
+  html.lw-h-max700 .divider {
     margin: 6px 0;
   }
 
-  .signup-prompt {
+  html.lw-h-max700 .signup-prompt {
     margin-top: 8px;
   }
 
-  .login-footer {
+  html.lw-h-max700 .login-footer {
     bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 
-  .login-footer p {
+  html.lw-h-max700 .login-footer p {
     font-size: calc(0.48rem + 1px);
   }
 }
@@ -1304,77 +1316,80 @@ a.btn.btn--ghost.login-create-btn:focus-visible,
    ============================================================ */
 
 /* Very short viewports (e.g. iPhone SE 1st-gen height or landscape) */
-@media (max-width: 768px) and (max-height: 560px) {
-  .login-form-side {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media (max-width: 768px) {
+  html.lw-h-max560 .login-form-side {
     padding: 8px 18px;
     padding-top: calc(8px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 
-  .login-form-side__backdrop {
+  html.lw-h-max560 .login-form-side__backdrop {
     display: none;
   }
 
-  .login-box__brand,
-  .login-hero {
+  html.lw-h-max560 .login-box__brand,
+  html.lw-h-max560 .login-hero {
     margin-bottom: 0.3rem;
   }
 
-  .login-logo-badge {
+  html.lw-h-max560 .login-logo-badge {
     width: 44px;
     height: 44px;
     margin-bottom: 6px;
   }
 
-  .login-logo-badge img {
+  html.lw-h-max560 .login-logo-badge img {
     width: 24px;
     height: 24px;
   }
 
-  .login-wordmark {
+  html.lw-h-max560 .login-wordmark {
     font-size: 1rem;
   }
 
-  .brand-loop-line {
+  html.lw-h-max560 .brand-loop-line {
     display: none;
   }
 
-  .login-box h2 {
+  html.lw-h-max560 .login-box h2 {
     font-size: 0.95rem;
     margin-bottom: 1px;
   }
 
-  .login-box__subtitle {
+  html.lw-h-max560 .login-box__subtitle {
     font-size: 0.6rem;
     margin-bottom: 4px;
   }
 
-  .field {
+  html.lw-h-max560 .field {
     gap: 1px;
   }
 
-  .field__input {
+  html.lw-h-max560 .field__input {
     padding: 5px 10px;
   }
 
-  .field-row {
+  html.lw-h-max560 .field-row {
     margin: 3px 0 2px 0;
   }
 
-  .divider {
+  html.lw-h-max560 .divider {
     margin: 3px 0;
   }
 
-  .signup-prompt {
+  html.lw-h-max560 .signup-prompt {
     margin-top: 4px;
     font-size: calc(0.55rem + 2px);
   }
 
-  .login-footer {
+  html.lw-h-max560 .login-footer {
     bottom: calc(2px + env(safe-area-inset-bottom, 0px));
   }
 
-  .login-footer p {
+  html.lw-h-max560 .login-footer p {
     font-size: calc(0.4rem + 1px);
   }
 }
@@ -1385,20 +1400,23 @@ a.btn.btn--ghost.login-create-btn:focus-visible,
    ============================================================ */
 
 /* Tall modern phones (e.g. iPhone 14 Pro Max, Galaxy S23 Ultra) */
-@media (max-width: 768px) and (min-height: 800px) {
-  .login-form-side {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media (max-width: 768px) {
+  html.lw-h-min800 .login-form-side {
     padding: 30px 24px;
     padding-top: calc(30px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(50px + env(safe-area-inset-bottom, 0px));
   }
 
-  .login-box__brand,
-  .login-hero {
+  html.lw-h-min800 .login-box__brand,
+  html.lw-h-min800 .login-hero {
     margin-bottom: 1.8rem;
 
   }
 
-  .login-footer {
+  html.lw-h-min800 .login-footer {
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
 }

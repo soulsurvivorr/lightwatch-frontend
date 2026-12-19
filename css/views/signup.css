@@ -1115,20 +1115,23 @@ body:has(#view-signup:not([hidden])) #view-signup {
 }
 
 /* Short viewports (landscape phones, small-height devices) */
-@media (max-height: 700px) {
-    .signup-page-backdrop {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media all {
+    html.lw-h-max700 .signup-page-backdrop {
         display: none;
     }
 
-    .signup-brand {
+    html.lw-h-max700 .signup-brand {
         margin: 4px 0 1.3em;
     }
 
-    .field-group {
+    html.lw-h-max700 .field-group {
         margin-bottom: .6rem;
     }
 
-    .notify-subtext {
+    html.lw-h-max700 .notify-subtext {
         display: none;
     }
 }

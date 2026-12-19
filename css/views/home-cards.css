@@ -303,3 +303,37 @@
   margin-left: 8px; padding: 0; border: 0; background: none;
   color: var(--brand2, #4a90d9); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
 }
+
+/* ============================================================
+   Home arranged like the phone's Home screen:
+   greeting · status · your report · announcements · weather ·
+   did you know · light history (+ outage pace) · more insights ·
+   emergency & support.
+   Trending stories and the Home copy of the news feed are not on
+   the phone's Home (news has its own tab), so they are hidden here.
+   ============================================================ */
+#view-home .lw-section--trending,
+#view-home .lwx-row--news,
+#view-home #officialUpdatesPanel { display: none !important; }
+
+/* Greeting: small time-of-day line, first name large, pin + area. */
+#view-home .lw-home-header { padding: 4px 2px 14px; }
+#view-home .lw-home-header__greeting { display: flex; flex-direction: column; font-size: 24px; line-height: 30px; }
+#view-home .lw-home-header__eyebrow { margin-top: 4px; font-family: var(--font-body); font-size: 13px; font-weight: 600; line-height: 18px; letter-spacing: 0; color: var(--text-faint); }
+#view-home .lw-home-header__name { font-family: var(--font-body); font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -0.3px; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-home .lw-home-header__sub { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12.5px; line-height: 18px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-home .lw-home-header__sub::before {
+  content: ""; flex: 0 0 12px; width: 12px; height: 12px; background: var(--brand2, #4a90d9);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Cards inside the status/weather row take the row's full width. */
+#view-home .lwx-row > .lw-myreport,
+#view-home .lwx-row > .lw-ann { width: 100%; align-self: stretch; margin: 0; }
+
+/* More insights: closed until asked for. */
+#view-home .lw-section--insights > .lw-section__head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#view-home .lw-insights-chevron { color: var(--text-muted); transition: transform 0.2s ease; flex: 0 0 auto; }
+#view-home .lw-section--insights:not(.lw-insights-closed) .lw-insights-chevron { transform: rotate(180deg); }
+#view-home .lw-section--insights.lw-insights-closed > :not(.lw-section__head) { display: none !important; }

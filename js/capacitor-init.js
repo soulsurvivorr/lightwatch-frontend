@@ -110,13 +110,11 @@ Keyboard.addListener('keyboardWillShow', () => {
     const signupWrap = document.querySelector('.signup-wrap');
     const cityInput = document.querySelector('#city');
 
-    if (loginBox) {
-        loginBox.classList.add('keyboard-open');
-    }
-
-    if (signupWrap && document.activeElement === cityInput) {
-        signupWrap.classList.add('keyboard-open');
-    }
+    // The fixed push-up that used to happen here (sign in -120px,
+    // sign up -95px) is gone: services/keyboard.js moves a form only by
+    // the amount its focused field is actually covered.
+    void loginBox; void signupWrap; void cityInput;
+    window.LWKeyboard?.refresh();
 });
 
 Keyboard.addListener('keyboardWillHide', () => {

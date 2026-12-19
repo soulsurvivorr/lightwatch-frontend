@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
   <style>
     html { background: #0f1318; }
     html:not([data-theme="light"]) { background: #0f1318; }
@@ -96,6 +96,10 @@
   <link rel="stylesheet" href="./css/components/location-discovery.css">
   <link rel="stylesheet" href="./css/views/onboarding.css">
   <link rel="stylesheet" href="./css/views/home-cards.css">
+  <link rel="stylesheet" href="./css/views/news-mobile.css">
+  <link rel="stylesheet" href="./css/views/location-mobile.css">
+  <link rel="stylesheet" href="./css/views/report-mobile.css">
+  <link rel="stylesheet" href="./css/views/account-mobile.css">
   <link rel="stylesheet" href="./css/views/signup.css">
   <link rel="stylesheet" href="./css/views/verification.css">
   <link rel="stylesheet" href="./css/views/home.css">
@@ -2430,9 +2434,18 @@
              layout. -->
         <!-- ==== Official News panel (default) ==== -->
         <div class="report-panel" id="reportPanelNews" data-panel="news" role="region" aria-labelledby="reportTabNewsBtn">
-          <div class="news-page-header">
-            <h1 class="news-page-header__title" id="reportTabNewsBtn">Official News</h1>
-            <p class="news-page-header__sub">Latest official updates from ECG and trusted media outlets.</p>
+          <div class="news-page-header news-page-header--card">
+            <div class="news-page-header__main">
+              <span class="news-page-header__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M4 4h13v14.5a1.500 1.500 0 0 0 3 0V8h1v10.500A2.500 2.500 0 0 1 18.500 21H6.500A2.500 2.500 0 0 1 4 18.500V4Zm3 3.500v4h7v-4H7Zm0 6v1.500h7V13.500H7Zm0 3V18h5v-1.500H7Z"/></svg></span>
+              <div class="news-page-header__copy">
+                <h1 class="news-page-header__title" id="reportTabNewsBtn">Official News</h1>
+                <p class="news-page-header__sub">Latest official updates from ECG and trusted media outlets.</p>
+              </div>
+            </div>
+            <div class="news-page-header__foot">
+              <span class="news-page-header__stat"><svg viewBox="0 0 24 24" width="12" height="12" fill="#ffcf63" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.400 9.400 8 11 4.600-1.600 8-6 8-11V5l-8-3Zm-1.200 13.600-3.300-3.300 1.400-1.400 1.900 1.900 4.300-4.300 1.400 1.400-5.700 5.700Z"/></svg>Verified sources</span>
+              <span class="news-page-header__stat"><i class="news-page-header__live"></i><span id="newsHeaderCount">Updating…</span></span>
+            </div>
           </div>
 
           <!-- Client-side filter over the same fetched article list —
@@ -2440,8 +2453,7 @@
                and re-renders from it on tab click, no extra fetch. -->
           <div class="news-category-tabs" id="newsCategoryTabs" role="tablist" aria-label="Filter news by category">
             <button type="button" class="news-category-tab is-active" data-news-filter="all" role="tab" aria-selected="true">All News</button>
-            <button type="button" class="news-category-tab" data-news-filter="official" role="tab" aria-selected="false">ECG Official</button>
-            <button type="button" class="news-category-tab" data-news-filter="outage" role="tab" aria-selected="false">Outages</button>
+            <button type="button" class="news-category-tab" data-news-filter="power" role="tab" aria-selected="false">Power Cuts &amp; Outages</button>
             <button type="button" class="news-category-tab" data-news-filter="maintenance" role="tab" aria-selected="false">Maintenance</button>
             <button type="button" class="news-category-tab" data-news-filter="alert" role="tab" aria-selected="false">Alerts</button>
           </div>
@@ -2664,8 +2676,8 @@
             </div>
           </div>
 
-          <button type="button" class="community-fab" id="communityFabBtn" aria-label="Report an issue">
-            +
+          <button type="button" class="community-fab community-fab--pill" id="communityFabBtn" aria-label="Report an issue">
+            <span class="community-fab__body"><span class="community-fab__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="community-fab__label">Report</span></span>
           </button>
         </div>
       </main>
@@ -3519,6 +3531,7 @@
   <script src="./js/utils/helpers.js"></script>
   <script src="./js/utils/location-picker.js"></script>
   <script src="./js/services/auth.js"></script>
+  <script src="./js/services/keyboard.js"></script>
   <script src="./js/services/security.js"></script>
   <script src="./js/services/resilience.js"></script>
   <script src="./js/services/storage.js"></script>
@@ -3554,6 +3567,10 @@
   <script src="./js/views/weather-home.js"></script>
   <script src="./js/views/lightstatus.js"></script>
   <script src="./js/views/home-cards.js"></script>
+  <script src="./js/views/news-reader.js"></script>
+  <script src="./js/views/location-mobile.js"></script>
+  <script src="./js/views/report-mobile.js"></script>
+  <script src="./js/views/account-mobile.js"></script>
   <script src="./js/views/profile.js"></script>
 
   <!-- MapLibre GL JS + Supercluster (client-side clustering for custom

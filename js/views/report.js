@@ -1045,7 +1045,8 @@ function updateScopeButtons() {
         chatScopeLocalBtn.setAttribute('aria-selected', isLocal ? 'true' : 'false');
         const label = chatScopeLocalBtn.querySelector('.chat-scope-option__label');
         const locName = getLocationNameOnly();
-        if (label) label.textContent = locName === 'your location' ? 'Your Location' : `Your Location (${locName})`;
+        // As on the phone: the segment is simply your town's name.
+        if (label) label.textContent = /^your (location|area)$/i.test(String(locName || '').trim()) || !locName ? 'Your area' : locName;
     }
     if (chatScopeGlobalBtn) {
         chatScopeGlobalBtn.classList.toggle('is-active', !isLocal);
@@ -1562,10 +1563,11 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
 
     const author = document.createElement('span');
     author.className = 'report-card__name';
-    author.textContent = chat.isAdmin ? `📢 ${displayHandle}` : displayHandle;
+    author.textContent = chat.isAdmin ? `📢 ${displayHandle}` : `@${displayHandle}`;
     who.appendChild(author);
 
     const reportCategory = deriveReportCategory(chat, lightStatus, explicitReportCategory);
+    if (reportCategory) el.dataset.category = reportCategory;
     if (reportCategory) {
         const statusTag = document.createElement('span');
         statusTag.className = `report-card__status-badge report-card__status-badge--${reportCategory}`;
@@ -1591,7 +1593,8 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
     const time = document.createElement('span');
     time.className = 'report-card__head-time';
     time.textContent = formatRelativeTime(chat.createdAt);
-    headActions.appendChild(time);
+    // Time sits beside the handle ("@name · 4d"), as on the phone.
+    who.insertBefore(time, author.nextSibling);
 
     // "More options" only now — actually replying lives in the Reply
     // stat button below (see commentStat), which opens an inline box
@@ -1801,7 +1804,10 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
 
     const tags = document.createElement('div');
     tags.className = 'report-card__tags';
-    tags.appendChild(locTag);
+    // The place goes under the handle, and only when it says something
+    // (not on your own area's feed, not "Everyone"/"All areas").
+    const locIsGlobal = !chat.location || /^(everyone|all areas|global|ghana)$/i.test(String(chat.location).trim());
+    if (chatScope === CHAT_SCOPE_GLOBAL && !locIsGlobal) who.appendChild(locTag);
 
     const stats = document.createElement('div');
     stats.className = 'report-card__stats';
@@ -2043,7 +2049,6 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
         // Text + media: message box and thumbnail sit side by side.
         const contentRow = document.createElement('div');
         contentRow.className = 'report-card__content-row';
-        body.classList.add('report-card__text--boxed');
         contentRow.appendChild(body);
         contentRow.appendChild(mediaThumbEl);
         el.appendChild(contentRow);
@@ -2513,6 +2518,8 @@ function loadChatHistory() {
     return fetch(url)
         .then(r => r.json())
         .then(chats => {
+            // The LIVE strip in the header counts from this same list.
+            window.dispatchEvent(new CustomEvent('lw:chats-loaded', { detail: { chats: Array.isArray(chats) ? chats : [] } }));
             const myId = getCurrentUserId();
             const repliedCounts = computeRepliedToIds(chats);
             const latestOwnId = getLatestOwnMessageId(chats, myId);

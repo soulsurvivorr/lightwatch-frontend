@@ -350,7 +350,18 @@ function renderLocationPage(user) {
     const mapQuery = encodeURIComponent(location + ", Ghana");
     const mapSrc = `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 
-    if (pageGreeting) pageGreeting.textContent = greeting;
+    // As on the phone: a small "Good evening" line, then the first name large.
+    if (pageGreeting) {
+        pageGreeting.textContent = '';
+        const eyebrow = document.createElement('span');
+        eyebrow.className = 'lw-home-header__eyebrow';
+        eyebrow.textContent = getTimeGreeting();
+        const who = document.createElement('span');
+        who.className = 'lw-home-header__name';
+        who.textContent = user.name ? displayName : 'Welcome';
+        pageGreeting.append(eyebrow, who);
+        pageGreeting.setAttribute('aria-label', greeting);
+    }
     if (locationName) locationName.textContent = location;
     if (locationNameCard) locationNameCard.textContent = location;
     if (locationMeta) locationMeta.textContent = `${location} · LightWatch verified`;

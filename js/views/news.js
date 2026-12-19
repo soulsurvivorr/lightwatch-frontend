@@ -198,7 +198,8 @@
     // still "official"); everything else falls back to category, then
     // to a generic media label.
     function sourceLabel(article) {
-        if (article.isOfficial) return { label: 'ECG Official', cls: 'news-item__source-tag--official' };
+        // Same labels as the mobile app: the category decides the tag.
+        if (article.category === 'official') return { label: 'ECG Official', cls: 'news-item__source-tag--official' };
         if (article.category === 'outage') return { label: 'Outage Update', cls: 'news-item__source-tag--outage' };
         if (article.category === 'maintenance') return { label: 'Maintenance', cls: 'news-item__source-tag--maintenance' };
         if (article.category === 'restoration') return { label: 'Power Restored', cls: 'news-item__source-tag--restoration' };
@@ -212,6 +213,14 @@
     // the news module, so this checks all of them rather than
     // assuming one shape — an article with none of these just skips
     // the location row entirely instead of showing something wrong.
+    // "Kwadaso, Trede & 41 others" — the full list is in the reader.
+    function shortLocation(text) {
+        const places = String(text || '').split(',').map((p) => p.trim()).filter(Boolean);
+        if (places.length <= 2) return places.join(', ');
+        const rest = places.length - 2;
+        return `${places[0]}, ${places[1]} & ${rest} other${rest === 1 ? '' : 's'}`;
+    }
+
     function articleLocationText(article) {
         const raw = article.location || article.locations || article.mentionedLocations || article.mentionedLocation;
         if (!raw) return null;
@@ -270,7 +279,8 @@
                 ? window.LWHelpers.formatRelativeTimeFromDate(article.publishedAt)
                 : '');
         const timeLabel = relativeLabel || (article.publishedAt ? new Date(article.publishedAt).toLocaleDateString() : '');
-        const locationText = articleLocationText(article);
+        const locationText = shortLocation(articleLocationText(article));
+        const brandHtml = window.LWNewsReader ? window.LWNewsReader.sourceBrandHtml(article) : '';
         const bookmarked = isBookmarked(article.id ?? index);
         const fallbackMediaHtml = getFallbackMediaHtml(article, index);
         const mediaHtml = article.image
@@ -290,11 +300,11 @@
             <h3 class="news-item__headline">${escapeHtml(article.title)}</h3>
             <p class="news-item__preview">${escapeHtml(article.summary)}</p>
             <div class="news-item__footer">
-              ${locationText ? `
+              <span class="news-item__info">${brandHtml}${locationText ? `
               <span class="news-item__location">
                 <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18s6-5.1 6-9.8A6 6 0 0 0 4 8.2C4 12.9 10 18 10 18Z"/><circle cx="10" cy="8.2" r="2"/></svg>
                 ${escapeHtml(locationText)}
-              </span>` : '<span></span>'}
+              </span>` : ''}</span>
               <button type="button" class="news-item__bookmark${bookmarked ? ' is-active' : ''}" data-action="toggle-bookmark" aria-label="${bookmarked ? 'Remove bookmark' : 'Save article'}" aria-pressed="${bookmarked ? 'true' : 'false'}">
                 <svg viewBox="0 0 20 20" width="15" height="15" fill="${bookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h10a1 1 0 0 1 1 1V17l-6-3.5L4 17V4.5a1 1 0 0 1 1-1Z"/></svg>
               </button>
@@ -420,8 +430,37 @@
         lwHomeNewsCarousel.startAutoplay();
     }
 
+    const POWER_OUTAGE_TERMS = /\b(?:dumsor|load[\s-]?shedding|blackouts?|power\s+(?:cuts?|outages?|failures?|interruptions?)|electricity\s+(?:cuts?|outages?|failures?|interruptions?))\b/i;
+    const POWER_CONTEXT_TERMS = /\b(?:power|electricity|ecg|nedco|gridco|grid)\b/i;
+    const OUTAGE_TERMS = /\b(?:outages?|failures?|interruptions?|blackouts?|faults?|disruptions?|cuts?)\b/i;
+    // The feed shows the last three weeks until "View more news" is used.
+    const HISTORY_WINDOW_MS = 21 * 24 * 60 * 60 * 1000;
+    let olderNewsShown = false;
+
+    function withinHistoryWindow(articles) {
+        if (olderNewsShown) return articles;
+        const oldest = Date.now() - HISTORY_WINDOW_MS;
+        return articles.filter((a) => {
+            if (!a.publishedAt) return true;
+            const t = new Date(a.publishedAt).getTime();
+            return Number.isNaN(t) || t >= oldest;
+        });
+    }
+
+    function paintHeaderCount(count, loading) {
+        const el = document.getElementById('newsHeaderCount');
+        if (el) el.textContent = loading ? 'Updating…' : `${count} article${count === 1 ? '' : 's'}`;
+    }
+
     function filterArticlesByCategory(articles, filter) {
         if (filter === 'all') return articles;
+        if (filter === 'power') {
+            // Same test as the mobile app's "Power Cuts & Outages" tab.
+            return articles.filter((a) => {
+                const text = `${a.title || ''} ${a.summary || ''}`;
+                return POWER_OUTAGE_TERMS.test(text) || (POWER_CONTEXT_TERMS.test(text) && OUTAGE_TERMS.test(text));
+            });
+        }
         if (filter === 'official') return articles.filter(a => a.isOfficial);
         if (filter === 'outage') return articles.filter(a => a.category === 'outage');
         if (filter === 'maintenance') return articles.filter(a => a.category === 'maintenance');
@@ -432,6 +471,7 @@
     function emptyStateHtml(filter) {
         const messages = {
             all: 'No electricity-related news right now. Check back soon.',
+            power: 'No articles in this category yet.',
             official: 'No official ECG announcements right now.',
             outage: 'No outage reports in the news right now.',
             maintenance: 'No planned maintenance notices right now.',
@@ -497,7 +537,8 @@
     // Report page's #officialNewsFeed — using the current category
     // filter. Called both after a fresh fetch and after a tab click.
     function renderFullFeeds() {
-        const filtered = filterArticlesByCategory(latestArticles, activeNewsFilter);
+        const filtered = filterArticlesByCategory(withinHistoryWindow(latestArticles), activeNewsFilter);
+        paintHeaderCount(filtered.length, false);
         const html = filtered.length ? filtered.map(renderNewsItem).join('') : emptyStateHtml(activeNewsFilter);
         // Only offer to page back further when there's actually
         // something on screen to page back FROM, and only on the "all"
@@ -522,7 +563,7 @@
         return `
         <div class="news-load-more">
           <button type="button" class="news-load-more__btn" data-action="load-older-news" ${isLoadingOlder ? 'disabled' : ''}>
-            ${isLoadingOlder ? 'Loading…' : 'Load older news'}
+            ${isLoadingOlder ? 'Loading older news...' : 'View more news'}
           </button>
         </div>`;
     }
@@ -534,6 +575,7 @@
     function loadOlderNews() {
         if (isLoadingOlder || !hasMoreOlder) return;
         isLoadingOlder = true;
+        olderNewsShown = true;
         renderFullFeeds(); // show the disabled/"Loading…" button immediately
 
         const beforeParam = oldestArticleDate ? `&before=${encodeURIComponent(oldestArticleDate)}` : '';
@@ -683,6 +725,26 @@
     }
 
     // ---- Toggle (expand/collapse) + card-click-through ------------
+    const articleById = (id) => latestArticles.find((a) => String(a.id) === String(id)) || null;
+
+    // Opens one story in the reader from anywhere in the app (the Home
+    // announcement card uses this), fetching it if it is not in the feed.
+    async function openArticleById(id, highlightTerm) {
+        if (!id || !window.LWNewsReader) return false;
+        let article = articleById(id);
+        if (!article) {
+            try {
+                const res = await fetch(`${API_URL}/news?limit=1&id=${encodeURIComponent(id)}`);
+                const list = res.ok ? await res.json() : [];
+                article = (Array.isArray(list) ? list : []).find((a) => String(a.id) === String(id)) || null;
+            } catch (_) {}
+        }
+        if (!article) return false;
+        window.LWNewsReader.open(article, highlightTerm);
+        return true;
+    }
+    window.LWNews = { openArticleById, articleById };
+
     function bindCardInteractions() {
         getFeedContainers().forEach((feed) => {
             if (feed.dataset.interactionsBound === '1') return;
@@ -703,6 +765,7 @@
                     e.stopPropagation();
                     const item = bookmarkBtn.closest('.news-item[data-article-id]');
                     const nowBookmarked = toggleBookmark(item?.dataset.articleId);
+                    window.lwToast?.(nowBookmarked ? 'Article added to bookmarks' : 'Article removed from bookmarks', 2000);
                     bookmarkBtn.classList.toggle('is-active', nowBookmarked);
                     bookmarkBtn.setAttribute('aria-pressed', String(nowBookmarked));
                     bookmarkBtn.setAttribute('aria-label', nowBookmarked ? 'Remove bookmark' : 'Save article');
@@ -713,11 +776,34 @@
 
                 if (e.target.closest('[data-action="read-article"]')) return;
 
-                const card = e.target.closest('.news-item[data-url]');
-                if (card && feed.contains(card) && card.dataset.url) {
-                    window.open(card.dataset.url, '_blank', 'noopener,noreferrer');
-                }
+                const card = e.target.closest('.news-item[data-article-id]');
+                if (!card || !feed.contains(card)) return;
+                if (longPressFired) { longPressFired = false; return; }
+                // Opens in the app's reader, as on the phone; the reader's
+                // "Read more" goes to the publisher.
+                const article = articleById(card.dataset.articleId);
+                if (article && window.LWNewsReader) window.LWNewsReader.open(article);
+                else if (card.dataset.url) window.open(card.dataset.url, '_blank', 'noopener,noreferrer');
             });
+
+            // Long-press (touch) or right-click: share, copy, quote.
+            let pressTimer = null;
+            let longPressFired = false;
+            const showActions = (target) => {
+                const card = target.closest?.('.news-item[data-article-id]');
+                const article = card && articleById(card.dataset.articleId);
+                if (!article || !window.LWNewsReader) return false;
+                window.LWNewsReader.actions(article);
+                return true;
+            };
+            feed.addEventListener('contextmenu', (e) => { if (showActions(e.target)) e.preventDefault(); });
+            feed.addEventListener('touchstart', (e) => {
+                longPressFired = false;
+                clearTimeout(pressTimer);
+                const target = e.target;
+                pressTimer = setTimeout(() => { longPressFired = showActions(target); }, 550);
+            }, { passive: true });
+            ['touchmove', 'touchend', 'touchcancel'].forEach((type) => feed.addEventListener(type, () => clearTimeout(pressTimer), { passive: true }));
 
             feed.addEventListener('keydown', (e) => {
                 if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -725,7 +811,9 @@
                 if (!card || !feed.contains(card)) return;
                 if (e.target.closest('[data-action="toggle-news"], [data-action="read-article"]')) return;
                 e.preventDefault();
-                window.open(card.dataset.url, '_blank', 'noopener,noreferrer');
+                const article = articleById(card.dataset.articleId);
+                if (article && window.LWNewsReader) window.LWNewsReader.open(article);
+                else window.open(card.dataset.url, '_blank', 'noopener,noreferrer');
             });
         });
     }

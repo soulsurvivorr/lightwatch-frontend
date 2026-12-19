@@ -354,3 +354,14 @@ body::-webkit-scrollbar,
 }
 
 /* =========================================================
+/* ---- On-screen keyboard (js/services/keyboard.js) ----
+   Layout heights no longer shrink when the keyboard opens, so nothing
+   re-flows. The bars pinned to the bottom of the screen step out of
+   the way instead of riding up on top of the keyboard. */
+html.lw-kb-open #bottom_nav_wrapper,
+html.lw-kb-open #view-chat .community-fab {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Room to scroll the last field of a long page clear of the keyboard. */
+html.lw-kb-open body { padding-bottom: var(--lw-kb-height, 0px); }

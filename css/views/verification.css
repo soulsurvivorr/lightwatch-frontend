@@ -55,7 +55,7 @@ body:has(#view-verification:not([hidden])) {
     flex-direction: column;
     position: relative;
     min-height: 100svh;
-    min-height: 100dvh;
+    min-height: var(--app-vh, 100dvh);
     background-color: var(--dark-bg);
     color: white;
     font-family: var(--font-body);
@@ -83,7 +83,7 @@ body:has(#view-verification:not([hidden])) #authShell {
     flex-direction: column;
     flex: 1;
     min-height: 100svh;
-    min-height: 100dvh;
+    min-height: var(--app-vh, 100dvh);
     background-color: var(--dark-bg);
 }
 
@@ -896,49 +896,55 @@ button#continueBtn.is-loading .btn-label {
 }
 
 /* ---- Short viewports (landscape phones, small-height devices) ---- */
-@media (max-height: 700px) {
-    .verify-page-backdrop {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media all {
+    html.lw-h-max700 .verify-page-backdrop {
         display: none;
     }
 
-    .verify-brand {
+    html.lw-h-max700 .verify-brand {
         margin: 4px 0 2.25em;
     }
 
-    .verify-body {
+    html.lw-h-max700 .verify-body {
         gap: .3rem;
     }
 
-    .verify-icon-badge {
+    html.lw-h-max700 .verify-icon-badge {
         width: 48px;
         height: 48px;
         margin-bottom: 2px;
     }
 
-    .verify-icon-badge svg {
+    html.lw-h-max700 .verify-icon-badge svg {
         width: 22px;
         height: 22px;
     }
 }
 
 /* Very short/landscape viewports */
-@media (max-height: 560px) {
-    .verify-logo-badge {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media all {
+    html.lw-h-max560 .verify-logo-badge {
         width: 44px;
         height: 44px;
     }
 
-    .verify-logo-badge img {
+    html.lw-h-max560 .verify-logo-badge img {
         width: 24px;
         height: 24px;
     }
 
-    .otp-box {
+    html.lw-h-max560 .otp-box {
         width: 40px;
         height: 46px;
     }
 
-    .verify-footer {
+    html.lw-h-max560 .verify-footer {
         margin-top: 10px;
     }
 }
@@ -948,40 +954,43 @@ button#continueBtn.is-loading .btn-label {
    Reduce font sizes and spacing specifically for this device
    ============================================================ */
 
-@media (min-width: 400px) and (max-width: 440px) and (min-height: 800px) and (max-height: 860px) {
-    .verify-card {
+/* Height rules are keyed to a class that js/services/keyboard.js sets from the
+   screen height WITHOUT the keyboard, so opening the keyboard cannot switch
+   this compact layout on and re-flow the screen. */
+@media (min-width: 400px) and (max-width: 440px) {
+    html.lw-h-min800.lw-h-max860 .verify-card {
         padding: 1.5rem 1.3rem 1.3rem;
         margin-top: 1rem;
     }
 
-    .verify-card h2 {
+    html.lw-h-min800.lw-h-max860 .verify-card h2 {
         font-size: 1.3rem;
     }
 
-    .verify-subtitle {
+    html.lw-h-min800.lw-h-max860 .verify-subtitle {
         font-size: .84rem;
     }
 
-    .otp-boxes {
+    html.lw-h-min800.lw-h-max860 .otp-boxes {
         gap: 8px;
     }
 
-    .otp-box {
+    html.lw-h-min800.lw-h-max860 .otp-box {
         width: 50px;
         height: 56px;
         font-size: 1.1rem;
     }
 
-    .resend-row p {
+    html.lw-h-min800.lw-h-max860 .resend-row p {
         font-size: .76rem;
     }
 
-    button#continueBtn {
+    html.lw-h-min800.lw-h-max860 button#continueBtn {
         padding: 13px;
         font-size: .9rem;
     }
 
-    .verify-success p {
+    html.lw-h-min800.lw-h-max860 .verify-success p {
         font-size: 0.78rem;
     }
 }
