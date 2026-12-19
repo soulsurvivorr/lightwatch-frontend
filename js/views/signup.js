@@ -20,10 +20,11 @@
 // ============================================================
 
 (function () {
-    let nameInput, emailPhoneInput, regionInput, cityInput,
-        notifyUpdatesInput, form, errorEl, submitBtn;
+    let nameInput, emailPhoneInput, notifyUpdatesInput, form, errorEl, submitBtn;
+    // The confirmed residence from the "Where do you live?" flow
+    // (LWLocationDiscovery): { placeId, place, source, detected?, unlistedAreaName? }.
+    let residence = null;
     let isMounted = false;
-    let locationPicker = null; // set in bindLocationPicker() — .getCoords() feeds handleSignup()
 
     const EMOJI_RE = /[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
 
@@ -76,8 +77,6 @@
             if (!saved) return;
             if (saved.name) nameInput.value = saved.name;
             if (saved.emailPhone) emailPhoneInput.value = saved.emailPhone;
-            if (saved.region) regionInput.value = saved.region;
-            if (saved.city) cityInput.value = saved.city;
             if (notifyUpdatesInput && typeof saved.wantsAlerts === 'boolean') {
                 notifyUpdatesInput.checked = saved.wantsAlerts;
             }
@@ -103,22 +102,26 @@
     }
 
     async function handleSignup() {
-        const coords = locationPicker?.getCoords();
+        const place = residence?.place;
         const userData = {
             name: nameInput.value.trim(),
             emailPhone: emailPhoneInput.value.trim(),
-            region: regionInput.value,
-            city: cityInput.value.trim(),
-            wantsAlerts: Boolean(notifyUpdatesInput?.checked)
+            region: place?.region?.name || '',
+            city: place?.name || '',
+            wantsAlerts: Boolean(notifyUpdatesInput?.checked),
+            ...(residence ? { residentialLocation: window.LWGeo.confirmationBody(residence) } : {})
         };
-        if (coords) {
-            userData.lat = coords.lat;
-            userData.lng = coords.lng;
-        }
 
         errorEl.textContent = "";
 
-        if (!userData.name || !userData.emailPhone || !userData.region || !userData.city) {
+        if (!userData.name) {
+            errorEl.textContent = "Full Name is required";
+            nameInput.focus();
+            return;
+        }
+        if (!userData.emailPhone) {
+            errorEl.textContent = "Email or phone number is required";
+            emailPhoneInput.focus();
             return;
         }
 
@@ -126,7 +129,13 @@
         const validPhone = isValidPhone(userData.emailPhone);
 
         if (!validEmail && !validPhone) {
-            errorEl.textContent = "Enter a valid email or phone number";
+            errorEl.textContent = "Enter a valid email or 10-digit phone number";
+            emailPhoneInput.focus();
+            return;
+        }
+        if (!residence) {
+            errorEl.textContent = "Choose and confirm where you live";
+            openLocationDiscovery();
             return;
         }
 
@@ -135,10 +144,12 @@
         setLoading(true);
 
         try {
+            // Cloudflare Turnstile before an OTP is sent (never instead of it).
+            const turnstileToken = await window.LWSecurity.getTurnstileToken('signup');
             const response = await fetchWithBackendTimeout(`${API_URL}/signup`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(userData)
+                body: JSON.stringify({ ...userData, turnstileToken })
             });
 
             const result = await response.json();
@@ -151,6 +162,8 @@
 
             localStorage.setItem("userIdentifier", result.emailPhone);
             localStorage.setItem("maskedContact", result.maskedContact);
+            localStorage.setItem("verificationId", result.verificationId || "");
+            sessionStorage.removeItem("verificationId");
             localStorage.setItem("signupUser", JSON.stringify(userData));
             localStorage.setItem("rememberMePending", "true");
             sessionStorage.setItem('lw_signin_origin', 'signup');
@@ -189,133 +202,54 @@
     // ---- City / Town: search-as-you-type + "use my location", both via
     // the shared picker (js/utils/location-picker.js) so this behaves
     // identically to the account page's city editor. ----
-    function bindLocationPicker() {
-        const locateBtn = document.getElementById('useLocationBtn');
-        const hint = document.getElementById('cityLocationHint');
-        const resultsEl = document.getElementById('citySearchResults');
-        if (!cityInput) return;
-
-        locationPicker = window.LWLocationPicker?.attach({
-            input: cityInput,
-            resultsEl,
-            locateBtn,
-            hintEl: hint,
-            getRegion: () => regionInput?.value || ''
-        }) || null;
+    function paintResidence() {
+        const btn = document.getElementById('signupLocationBtn');
+        const nameEl = document.getElementById('signupLocationName');
+        const contextEl = document.getElementById('signupLocationContext');
+        const actionEl = document.getElementById('signupLocationAction');
+        const hintEl = document.getElementById('signupLocationHint');
+        if (!btn || !nameEl) return;
+        const place = residence?.place;
+        btn.classList.toggle('is-set', Boolean(place));
+        if (place) {
+            nameEl.textContent = place.name + (residence.unlistedAreaName ? ` · ${residence.unlistedAreaName}` : '');
+            nameEl.classList.remove('is-placeholder');
+            contextEl.textContent = place.context || '';
+            contextEl.hidden = !place.context;
+            actionEl.textContent = 'Change';
+            btn.setAttribute('aria-label', `Residential location: ${place.label}. Tap to change`);
+            hintEl.textContent = "Confirmed. Used for your area's electricity status and alerts.";
+        } else {
+            nameEl.textContent = 'Where do you live?';
+            nameEl.classList.add('is-placeholder');
+            contextEl.hidden = true;
+            actionEl.textContent = 'Find';
+            btn.setAttribute('aria-label', 'Choose your residential location');
+            hintEl.textContent = 'Use your location or search for your town, community or neighbourhood.';
+        }
     }
 
-    // ---- One-time coachmark: shortly after landing on signup, point
-    // at the locate button and walk through region -> city -> picking
-    // the right match. Shown once per session — sessionStorage, not
-    // localStorage, so closing the browser (or fully closing/reopening
-    // the PWA/app) resets it and the hint shows again next time,
-    // instead of being gone for good after the first ever visit.
-    const LOCATE_COACH_SEEN_KEY = 'lw_seen_locate_coach';
-
-    function bindLocationCoachmark() {
-        const locateBtn = document.getElementById('useLocationBtn');
-        if (!cityInput || !locateBtn) return;
-
-        let seen = false;
-        try { seen = sessionStorage.getItem(LOCATE_COACH_SEEN_KEY) === '1'; } catch {}
-        if (seen) return;
-
-        let coachEl = null;
-        let showTimer = null;
-        let dismissed = false;
-
-        function reposition() {
-            if (!coachEl) return;
-            const btnRect = locateBtn.getBoundingClientRect();
-            const coachRect = coachEl.getBoundingClientRect();
-            const margin = 10;
-
-            const spaceBelow = window.innerHeight - btnRect.bottom;
-            const placeBelow = spaceBelow > coachRect.height + 24;
-
-            coachEl.classList.toggle('signup-coach--below', placeBelow);
-            coachEl.classList.toggle('signup-coach--above', !placeBelow);
-
-            let left = btnRect.right - coachRect.width;
-            left = Math.min(Math.max(left, margin), window.innerWidth - coachRect.width - margin);
-            const top = placeBelow ? btnRect.bottom + 12 : btnRect.top - coachRect.height - 12;
-
-            coachEl.style.left = `${left}px`;
-            coachEl.style.top = `${Math.max(top, margin)}px`;
-
-            // Point the arrow at the button's true center, not the
-            // bubble's edge, so it still lines up when the bubble had
-            // to shift to stay on-screen.
-            const arrow = coachEl.querySelector('.signup-coach__arrow');
-            if (arrow) {
-                const arrowLeft = Math.min(
-                    Math.max(btnRect.left + btnRect.width / 2 - left - 6, 14),
-                    coachRect.width - 26
-                );
-                arrow.style.left = `${arrowLeft}px`;
+    function openLocationDiscovery() {
+        if (!window.LWLocationDiscovery) return;
+        document.activeElement?.blur?.();
+        window.LWLocationDiscovery.open({
+            appearance: 'dark',
+            title: 'Where do you live?',
+            subtitle: 'Your residential area sets the electricity status, outage alerts and news you see.',
+            confirmLabel: 'Confirm location',
+            onConfirm: (confirmation) => {
+                residence = confirmation;
+                errorEl.textContent = '';
+                paintResidence();
             }
-        }
-
-        function dismiss() {
-            if (dismissed) return;
-            dismissed = true;
-            clearTimeout(showTimer);
-            try { sessionStorage.setItem(LOCATE_COACH_SEEN_KEY, '1'); } catch {}
-            locateBtn.classList.remove('locate-btn--coach-pulse');
-            document.removeEventListener('pointerdown', onOutsidePointer, true);
-            window.removeEventListener('resize', reposition);
-            if (coachEl) {
-                coachEl.classList.remove('is-visible');
-                const el = coachEl;
-                setTimeout(() => el.remove(), 260);
-                coachEl = null;
-            }
-        }
-
-        function onOutsidePointer(e) {
-            if (coachEl && (coachEl.contains(e.target) || locateBtn.contains(e.target))) return;
-            dismiss();
-        }
-
-        function show() {
-            if (dismissed || document.getElementById('view-signup')?.hidden) return;
-
-            coachEl = document.createElement('div');
-            coachEl.className = 'signup-coach';
-            coachEl.innerHTML = `
-                <p class="signup-coach__text">Pick your <strong>region</strong> first, then start typing your <strong>city/town</strong> — choose the matching suggestion from the list and double-check the spelling.</p>
-                <button type="button" class="signup-coach__dismiss">Got it</button>
-                <span class="signup-coach__arrow" aria-hidden="true"></span>
-            `;
-            document.body.appendChild(coachEl);
-            locateBtn.classList.add('locate-btn--coach-pulse');
-
-            reposition();
-            requestAnimationFrame(() => coachEl?.classList.add('is-visible'));
-
-            coachEl.querySelector('.signup-coach__dismiss')?.addEventListener('click', dismiss);
-            document.addEventListener('pointerdown', onOutsidePointer, true);
-            window.addEventListener('resize', reposition);
-        }
-
-        showTimer = setTimeout(show, 900);
-
-        // Any real interaction with the field it's coaching also counts
-        // as "seen" — no need to keep nagging once they've engaged.
-        locateBtn.addEventListener('click', dismiss, { once: true });
-        cityInput.addEventListener('input', dismiss, { once: true });
-        regionInput?.addEventListener('change', () => {
-            /* keep coach visible through region pick */
-            // Re-scope any already-typed city text to the newly chosen
-            // region instead of waiting for the next keystroke to pick it up.
-            locationPicker?.refresh();
         });
     }
 
-    // ---- Back button + "Log in" link: both use data-route-custom, same
-    // as the "Create account" links on the login view. Wired explicitly
-    // here (rather than assuming a global delegated handler) so this
-    // view's navigation doesn't depend on anything outside this file. ----
+    function bindLocationField() {
+        document.getElementById('signupLocationBtn')?.addEventListener('click', openLocationDiscovery);
+        paintResidence();
+    }
+
     function bindCustomRouteLinks() {
         document.querySelectorAll('#view-signup [data-route-custom]').forEach((el) => {
             el.addEventListener('click', (e) => {
@@ -332,8 +266,6 @@
 
         nameInput = document.getElementById('name');
         emailPhoneInput = document.getElementById('email-phone');
-        regionInput = document.getElementById('region');
-        cityInput = document.getElementById('city');
         notifyUpdatesInput = document.getElementById('notifyUpdates');
         form = document.getElementById('signupForm');
         errorEl = document.getElementById('email_phone-error');
@@ -341,18 +273,13 @@
 
         prefillFromPriorAttempt();
         bindNameFormatting();
-        bindLocationPicker();
-        bindLocationCoachmark();
+        bindLocationField();
         bindCustomRouteLinks();
         bindViewportHeightSync();
 
         form.addEventListener("submit", (e) => {
             e.preventDefault();
             if (submitBtn?.disabled) return;
-            if (!form.checkValidity()) {
-                form.reportValidity();
-                return;
-            }
             handleSignup();
         });
 

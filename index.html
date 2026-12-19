@@ -93,7 +93,9 @@
   <link rel="stylesheet" href="./css/utilities/animations.css">
   <!-- ==== CSS: views ==== -->
   <link rel="stylesheet" href="./css/views/login.css">
+  <link rel="stylesheet" href="./css/components/location-discovery.css">
   <link rel="stylesheet" href="./css/views/onboarding.css">
+  <link rel="stylesheet" href="./css/views/home-cards.css">
   <link rel="stylesheet" href="./css/views/signup.css">
   <link rel="stylesheet" href="./css/views/verification.css">
   <link rel="stylesheet" href="./css/views/home.css">
@@ -165,69 +167,13 @@
     <!-- ---- Home page section: (n/a — auth flow) ---- -->
     <!-- Login view -->
     <section id="view-login" data-view="login">
-<div class="onboarding-overlay" id="onboardingOverlay">
-    <div class="onboarding-card" role="dialog" aria-modal="true" aria-label="Welcome to LightWatch">
-      <div class="onboarding-slide is-active" data-slide="0">
-        <span class="onboarding-slide__icon">
-          <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>
-          </svg>
-        </span>
-        <h2>Know before you leave home</h2>
-        <p>When power is unstable, a wrong guess costs time, transport money, and productivity. LightWatch gives you a live, community-driven signal so you can decide quickly whether to move, wait, charge, or reroute your day.</p>
-      </div>
+<!-- First-run introduction. Only signed-out visitors reach the login
+       view, so only they see it; once per browsing session. Built and
+       driven by js/views/onboarding.js (same three steps as the mobile
+       app); starts closed so there is nothing to flash before that
+       script decides whether to show it. -->
+  <div class="onboarding-overlay" id="onboardingOverlay" hidden></div>
 
-      <div class="onboarding-slide" data-slide="1">
-        <span class="onboarding-slide__icon">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect x="2" y="8" width="20" height="8" rx="4" stroke="currentColor" stroke-width="1.8"/>
-            <circle cx="15" cy="12" r="3" fill="currentColor"/>
-          </svg>
-        </span>
-        <h2>Your report affects real decisions</h2> 
-        <p>People use this feed to choose when to open shops, travel, study, or run critical tasks. Post only what you have personally confirmed. One careless report can mislead hundreds of people in minutes.</p>
-        <ul class="onboarding-slide__points">
-          <li>Confirm first, then report.</li>
-          <li>Accurate updates protect everyone from costly false moves.</li>
-          <li>Matching updates from your neighborhood raise confidence in each status.</li>
-          <li>Frequent participation turns uncertainty into fast, confident decisions across Kumasi.</li>
-        </ul>
-      </div>
-
-      <div class="onboarding-slide onboarding-slide--location" data-slide="2">
-        <span class="onboarding-slide__icon">
-          <img src="./icons/location.png?v=1.0.20" alt="" aria-hidden="true" width="24" height="24" />
-        </span>
-        <h2>Before you continue</h2>
-        <ul class="onboarding-slide__points onboarding-slide__points--disclaimer">
-          <li><strong>Live but time-sensitive:</strong> Conditions can change quickly. Always combine LightWatch updates with your latest local check before making major decisions.</li>
-          <li><strong>Responsibility first:</strong> False or outdated submissions reduce trust and can cause avoidable losses for others in your area.</li>
-          <li><strong>Independent platform:</strong> LightWatch is community-run and not operated by ECG or any government agency.</li>
-        </ul>
-      </div>
-
-      <div class="onboarding-footer">
-        <div class="onboarding-dots">
-          <span class="onboarding-dots__dot is-active"></span>
-          <span class="onboarding-dots__dot"></span>
-          <span class="onboarding-dots__dot"></span>
-        </div>
-        <button type="button" class="btn btn--primary onboarding-next" id="onboardingNextBtn">Next</button>
-      </div>
-    </div>
-  </div>
-
-
-  
-
-  <!-- Walkthrough. Only ever seen by signed-out visitors, since the
-       auth-check script above redirects anyone with a session straight
-       to home.html before this page renders. Shown once per browsing
-       session (sessionStorage-gated in onboarding.js, see
-       lw_onboarding_shown_session) — starts closed here so there's
-       nothing to flash before that check runs. Right after the native
-       splash hides, this is the first thing a signed-out visitor sees. -->
-  
   <main class="login-shell">
     <section class="login-visual" aria-label="LightWatch overview">
       <div class="login-visual__content">
@@ -283,7 +229,7 @@
           <p class="login-box__subtitle">Enter your email or phone number to receive a verification code.</p>
 
           <div class="field">
-            <label class="field__label" for="user-input">Email or Phone</label>
+            <label class="field__label" for="user-input">Email or phone number</label>
             <div class="field__input-wrap">
               <svg class="field__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path d="M4 6h16v12H4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
@@ -403,11 +349,11 @@
 
             <div class="signup-card" id="signupCard">
                 <div class="signup-card__head">
-                    <h2>Create Your Account</h2>
+                    <h2>Create your account</h2>
                     <p class="signup-subtitle">Sign up to begin your LightWatch journey.</p>
                 </div>
 
-                <form id="signupForm">
+                <form id="signupForm" novalidate>
                     <div class="field-group" style="--d: 0">
                         <label for="name" class="visually-hidden">Full Name</label>
                         <div class="input-icon-wrap">
@@ -432,58 +378,23 @@
                     </div>
 
                     <div class="field-group" style="--d: 2">
-                        <label for="region" class="visually-hidden">Region</label>
-                        <div class="input-icon-wrap input-icon-wrap--select">
-                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                <path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                                <path d="M9 4v13M15 6.5v13" stroke="currentColor" stroke-width="1.5"/>
-                            </svg>
-                            <select class="signup-input" id="region" required>
-                                <option value="">Choose your region</option>
-                                <option value="Greater Accra">Greater Accra</option>
-                                <option value="Ashanti">Ashanti</option>
-                                <option value="Eastern">Eastern</option>
-                                <option value="Western">Western</option>
-                                <option value="Volta">Volta</option>
-                                <option value="Central">Central</option>
-                                <option value="Northern">Northern</option>
-                                <option value="Upper East">Upper East</option>
-                                <option value="Upper West">Upper West</option>
-                                <option value="Bono">Bono</option>
-                                <option value="Bono East">Bono East</option>
-                                <option value="Ahafo">Ahafo</option>
-                                <option value="Oti">Oti</option>
-                                <option value="Savannah">Savannah</option>
-                                <option value="North East">North East</option>
-                                <option value="Western North">Western North</option>
-                            </select>
-                            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <div class="field-group" style="--d: 3">
-                        <label for="city" class="visually-hidden">City / Town</label>
-                        <div class="input-icon-wrap">
-                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <!-- Same flow as the mobile app: one confirmed residence
+                             (GPS or region + search), not a typed region/city. -->
+                        <button type="button" class="signup-location" id="signupLocationBtn" aria-label="Choose your residential location">
+                            <svg class="signup-location__icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                 <path d="M12 21s7-6.4 7-11.5A7 7 0 0 0 5 9.5C5 14.6 12 21 12 21Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                                 <circle cx="12" cy="9.5" r="2.4" stroke="currentColor" stroke-width="1.6"/>
                             </svg>
-                            <input class="signup-input signup-input--with-action" type="text" name="city" id="city" placeholder="City / Town" autocomplete="address-level2" required>
-                            <button type="button" class="locate-btn" id="useLocationBtn" aria-label="Use my current location">
-                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>
-                                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                                </svg>
-                                <span class="locate-btn-spinner" aria-hidden="true"></span>
-                            </button>
-                            <div class="loc-search__results" id="citySearchResults" hidden></div>
-                        </div>
-                        <p class="field-hint" id="cityLocationHint">Tap the locate icon to fill this in from your device.</p>
+                            <span class="signup-location__main">
+                                <span class="signup-location__name is-placeholder" id="signupLocationName">Where do you live?</span>
+                                <span class="signup-location__context" id="signupLocationContext" hidden></span>
+                            </span>
+                            <span class="signup-location__action" id="signupLocationAction">Find</span>
+                        </button>
+                        <p class="field-hint" id="signupLocationHint">Use your location or search for your town, community or neighbourhood.</p>
                     </div>
 
-                    <div class="notify-wrapper" style="--d: 4">
+                    <div class="notify-wrapper" style="--d: 3">
                         <p class="notify-heading">Stay Updated</p>
                         <label class="notify-toggle" for="notifyUpdates">
                             <input class="notify-checkbox" type="checkbox" name="notifyUpdates" id="notifyUpdates" checked>
@@ -3608,6 +3519,8 @@
   <script src="./js/utils/helpers.js"></script>
   <script src="./js/utils/location-picker.js"></script>
   <script src="./js/services/auth.js"></script>
+  <script src="./js/services/security.js"></script>
+  <script src="./js/services/resilience.js"></script>
   <script src="./js/services/storage.js"></script>
   <script src="./js/services/cache.js"></script>
   <script src="./js/services/api.js"></script>
@@ -3623,6 +3536,9 @@
 
   <!-- ==== JS: views (each wrapped so it can coexist with the others
        in one document — see the header comment in each file) ==== -->
+  <script src="./js/services/geo.js"></script>
+  <script src="./js/components/location-discovery.js"></script>
+  <script src="./js/components/power-scene.js"></script>
   <script src="./js/views/onboarding.js"></script>
   <script src="./js/views/login.js"></script>
   <script src="./js/views/signup.js"></script>
@@ -3637,6 +3553,7 @@
        reads #locationName as a fallback when GPS isn't available. -->
   <script src="./js/views/weather-home.js"></script>
   <script src="./js/views/lightstatus.js"></script>
+  <script src="./js/views/home-cards.js"></script>
   <script src="./js/views/profile.js"></script>
 
   <!-- MapLibre GL JS + Supercluster (client-side clustering for custom
@@ -3660,6 +3577,7 @@
   <script src="./js/views/map-heat-home.js"></script>
   <script src="./js/views/notifications.js"></script>
   <script src="./js/views/account.js"></script>
+  <script src="./js/views/account-extras.js"></script>
   <!-- views/dashboard.js intentionally not included — see that file's
        header comment: it was never wired into any current page. -->
 

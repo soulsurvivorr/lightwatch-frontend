@@ -112,10 +112,11 @@
         sendCodeBtn.textContent = 'Sending…';
 
         try {
+            const turnstileToken = await window.LWSecurity.getTurnstileToken('signin');
             const response = await fetchWithBackendTimeout(`${API_URL}/signin`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ emailPhone: loginInput })
+                body: JSON.stringify({ emailPhone: loginInput, turnstileToken })
             });
 
             let result = {};
@@ -132,7 +133,7 @@
 
             sessionStorage.setItem('userIdentifier', loginInput);
             sessionStorage.setItem('maskedContact', result.maskedContact);
-            sessionStorage.setItem('pendingUserId', result.userId);
+            sessionStorage.setItem('verificationId', result.verificationId || '');
             sessionStorage.setItem('rememberMePending', rememberMe ? 'true' : 'false');
             sessionStorage.setItem('lw_signin_origin', 'login');
 

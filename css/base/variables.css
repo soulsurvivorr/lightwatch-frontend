@@ -33,9 +33,9 @@
   --dark-bg: #1C1F26;
   --dark-bg-mid: #2A2E38;
 
-  --text-bright: black;
-  --text-muted: black;
-  --text-faint: black;
+   --text-bright: #121318;
+   --text-muted: #2d3342;
+   --text-faint: #4f576b;
 
   /* Type */
    --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

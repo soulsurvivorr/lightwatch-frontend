@@ -1,34 +1,39 @@
 /* ============================================================
    Onboarding overlay
-   Shown once, the first time a new user reaches the app. Reuses
-   .btn / .card tokens from styles.css so it never looks bolted
-   on. Universal (used site-wide), so it lives standalone rather
-   than inside a single page's CSS file.
+   First-run introduction shown over the sign-in screen, once per
+   browsing session. Same three steps, layout and motion as the
+   mobile app (OnboardingModal.tsx): brand header with Skip, a
+   drawn street scene, step text with points, a segmented progress
+   bar and Back / Continue.
+
+   Motion: the content rises in when the overlay appears; steps
+   slide in the direction you move; finishing lifts the content
+   away while the navy layer dissolves into the sign-in screen
+   underneath. All of it is skipped under prefers-reduced-motion.
    ============================================================ */
 
-
 .onboarding-overlay {
-  --onb-amber: #f2b33d;
-  --onb-amber-dim: rgba(242, 179, 61, 0.2);
-  --onb-teal: #3dd9c2;
-  --onb-teal-dim: rgba(61, 217, 194, 0.2);
-  --onb-dot-muted: rgba(226, 236, 248, 0.38);
+  --onb-bg: #0a0f1a;
+  --onb-gold: #f2b33d;
+  --onb-gold-dark: #583714;
+  --onb-gold-light: #ffeb97;
+  --onb-text: #f4f6fb;
+  --onb-muted: rgba(222, 229, 242, 0.72);
+  --onb-accent: var(--onb-gold);
   font-family: var(--font-body);
   font-synthesis: none;
   position: fixed;
   inset: 0;
   z-index: 9998;
   display: none;
-  align-items: stretch;
-  justify-content: stretch;
-  padding: 0;
-  background: linear-gradient(160deg, rgba(11, 16, 22, 0.96), rgba(18, 28, 39, 0.98));
+  flex-direction: column;
+  background: var(--onb-bg);
+  color: var(--onb-text);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  overflow-y: hidden;
-  overflow-x: hidden;
-  transition: opacity 0.22s ease;
+  overflow: hidden;
+  transition: opacity 0.38s cubic-bezier(0.65, 0, 0.35, 1) 0.06s;
 }
 
 .onboarding-overlay.is-open {
@@ -38,307 +43,405 @@
   pointer-events: auto;
 }
 
-/* Used for exactly one frame when the overlay first opens (see
-   onboarding.js openOnboardingInstant()) so the dark backdrop
-   becomes fully opaque INSTANTLY instead of fading in over 0.22s.
-   That fade was the actual source of the "index page flashes before
-   onboarding starts" bug: the native splash was hiding while the
-   backdrop was still mid-fade, so the sign-in form underneath showed
-   through for a frame or two. The .onboarding-card's own transform/
-   opacity transition below still plays in full, so the walkthrough
-   still gets a smooth, deliberate entrance — it's layered on top of
-   an already-solid backdrop instead of racing it. */
+/* Used for one frame when the overlay first opens (see onboarding.js)
+   so the navy layer is opaque at once instead of fading in, which let
+   the sign-in form show through for a frame or two. */
 .onboarding-overlay.is-instant {
   transition: none !important;
 }
 
-.onboarding-card {
-  position: relative;
-  width: 100%;
-  min-height: 100vh;
-  min-height: 100svh;
-  min-height: 100dvh;
-  max-width: 100vw;
-  background: linear-gradient(180deg, rgba(18, 27, 34, 0.98), rgba(12, 18, 24, 1));
-  padding: clamp(28px, 4vw, 46px);
-  /* Background already reaches every edge (.onboarding-overlay is
-     position:fixed; inset:0), but the CONTENT inside it wasn't kept
-     clear of the notch/status bar or the home-indicator/gesture-bar —
-     it just used the same flat padding on every edge. Add the safe
-     area on top of the existing padding so text/buttons stay inside
-     the true safe area on both iOS and Android (Android only reports
-     a non-zero inset here once the browser is actually rendering
-     edge-to-edge; on browsers that aren't there yet this simply adds
-     0 and nothing changes). */
-  padding-top: calc(clamp(28px, 4vw, 46px) + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(clamp(28px, 4vw, 46px) + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transform: translateY(0);
-  opacity: 0;
-  transition: opacity 0.22s ease;
-  overflow-y: hidden;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: hidden;
-  touch-action: pan-y;
+.onboarding-overlay.is-closing {
+  pointer-events: none;
 }
 
-.onboarding-overlay.is-open .onboarding-card {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* When the overlay is open, lock scrolling on the document to avoid
-   the underlying page changing layout (scrollbar width, reflow)
-   which caused the onboarding card to 'shake' on open. */
+/* Lock the page behind the overlay so nothing reflows under it. */
 html.lw-onboarding-open,
 body.lw-onboarding-open {
   overflow: hidden !important;
   height: 100dvh !important;
 }
 
-.onboarding-slide {
-  display: none;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 14px;
-  width: min(100%, 880px);
-  max-width: 100%;
-  margin: 0 auto;
-  min-height: calc(100dvh - 160px);
-  animation: fadeInUp 0.28s ease both;
+/* Soft light at the top, in the step's colour. */
+.onboarding-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--onb-accent) 14%, transparent), transparent 60%);
 }
 
-.onboarding-slide.is-active {
+.onboarding-inner {
+  position: relative;
   display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  margin: 0 auto;
+  min-height: 0;
 }
 
-.onboarding-slide__icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
+/* ---- Entrance / exit of the three bands ---- */
+.onboarding-header,
+.onboarding-scroll,
+.onboarding-footer {
+  opacity: 0;
+  transition: opacity 0.62s cubic-bezier(0.33, 1, 0.68, 1) 0.26s, transform 0.62s cubic-bezier(0.33, 1, 0.68, 1) 0.26s;
+}
+.onboarding-header { transform: translateY(-8px); }
+.onboarding-scroll { transform: translateY(24px); }
+.onboarding-footer { transform: translateY(16px); }
+
+.onboarding-overlay.is-entered .onboarding-header,
+.onboarding-overlay.is-entered .onboarding-scroll,
+.onboarding-overlay.is-entered .onboarding-footer {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.onboarding-overlay.is-closing .onboarding-header,
+.onboarding-overlay.is-closing .onboarding-scroll,
+.onboarding-overlay.is-closing .onboarding-footer {
+  opacity: 0;
+  transform: translateY(-18px);
+  transition: opacity 0.36s cubic-bezier(0.32, 0, 0.67, 0), transform 0.36s cubic-bezier(0.32, 0, 0.67, 0);
+}
+
+/* ---- Header: brand + Skip ---- */
+.onboarding-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #583714 0%, #ffeb97 100%);
-  color: #ffeb97;
-  margin-bottom: 4px;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 24px 0;
+  flex: 0 0 auto;
 }
 
-.onboarding-slide__icon svg {
-  width: 24px;
-  height: 24px;
+.onboarding-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.onboarding-slide__icon img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
+.onboarding-brand__logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
-.onboarding-slide--location .onboarding-slide__icon {
-  background: linear-gradient(135deg, #583714 0%, #ffeb97 100%);
-  color: #ffeb97;
-}
-
-.onboarding-slide h2 {
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
+.onboarding-brand__name {
+  color: var(--onb-text);
+  font-size: 16px;
   font-weight: 700;
-  color: #f3f7fb;
-  margin: 0;
-  line-height: 1.25;
+  letter-spacing: 0.3px;
 }
 
-.onboarding-slide p {
-  font-size: clamp(0.98rem, 1.8vw, 1.08rem);
-  line-height: 1.65;
-  color: rgba(227, 236, 246, 0.88);
-  margin: 0;
-  max-width: 74ch;
-  overflow-wrap: break-word;
+.onboarding-skip {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 8px 4px;
+  margin: -8px -4px;
+  color: var(--onb-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.onboarding-skip:hover { color: var(--onb-text); }
+.onboarding-skip[hidden] { display: none; }
+
+/* ---- Step content ---- */
+.onboarding-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 22px 24px 18px;
+  touch-action: pan-y;
+}
+.onboarding-scroll::-webkit-scrollbar { display: none; }
+
+.onboarding-step {
+  transition: opacity 0.24s cubic-bezier(0.33, 1, 0.68, 1), transform 0.26s cubic-bezier(0.33, 1, 0.68, 1);
+}
+/* Leaving: quick fade and nudge in the direction of travel. */
+.onboarding-step.is-leaving {
+  opacity: 0;
+  transform: translateX(calc(var(--onb-dir, 1) * -26px));
+  transition: opacity 0.15s ease-in, transform 0.15s ease-in;
+}
+/* Arriving: starts offset on the other side, no transition for that frame. */
+.onboarding-step.is-arriving {
+  opacity: 0;
+  transform: translateX(calc(var(--onb-dir, 1) * 26px));
+  transition: none;
 }
 
-.onboarding-slide__points {
+.onboarding-scene {
+  width: min(100%, 440px);
+  margin: 0 auto 22px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.onboarding-eyebrow {
+  margin: 0;
+  color: var(--onb-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.onboarding-title {
+  margin: 8px 0 0;
+  color: var(--onb-text);
+  font-family: var(--font-body);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.onboarding-body {
+  margin: 10px 0 0;
+  color: var(--onb-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.onboarding-points {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 20px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  max-width: 76ch;
+  gap: 12px;
 }
 
-.onboarding-slide__points li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: rgba(227, 236, 246, 0.9);
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  overflow-wrap: break-word;
+.onboarding-points li {
+  position: relative;
+  margin: 0;
+  padding-left: 15px;
+  color: var(--onb-text);
+  font-size: 14px;
+  line-height: 20px;
 }
 
-.onboarding-slide__points li::before {
+.onboarding-points li::before {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ffeb97;
-  margin-top: 6px;
-  flex-shrink: 0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--onb-accent);
+  opacity: 0.9;
 }
 
-.onboarding-slide__points--disclaimer li {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.onboarding-slide__points strong {
-  color: #ffffff;
-}
-
+/* ---- Footer: progress + actions ---- */
 .onboarding-footer {
+  flex: 0 0 auto;
+  padding: 8px 24px max(20px, calc(env(safe-area-inset-bottom, 0px) + 14px));
+}
+
+.onboarding-progress {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.onboarding-progress__segment {
+  appearance: none;
+  flex: 1;
+  height: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  position: relative;
+  transition: background 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Bigger hit area than the 4px bar. */
+.onboarding-progress__segment::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+.onboarding-progress__segment.is-done { background: var(--onb-accent); }
+
+.onboarding-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: min(100%, 880px);
-  margin: 0 auto;
-  padding-top: 22px;
-  padding-bottom: 12px;
-  position: sticky;
-  bottom: 0;
-  background: linear-gradient(180deg, rgba(12, 18, 24, 0), rgba(12, 18, 24, 0.96) 34%, rgba(12, 18, 24, 1));
 }
 
-.onboarding-dots {
-  display: flex;
-  gap: 6px;
-}
-
-.onboarding-dots__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--border-strong, var(--onb-dot-muted));
-  opacity: 0.5;
-  transition: opacity 0.2s ease, width 0.2s ease, background 0.2s ease;
-}
-
-.onboarding-dots__dot.is-active {
-  opacity: 1;
-  width: 18px;
-  border-radius: 999px;
-  background: var(--brand, var(--onb-amber));
-}
-
-.onboarding-dots__dot,
-.onboarding-next {
+.onboarding-back {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px 12px 0;
+  border: 0;
+  background: none;
+  color: var(--onb-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
+}
+.onboarding-back:active { opacity: 0.7; }
+.onboarding-back[hidden] { display: none; }
+.onboarding-back svg { width: 18px; height: 18px; }
+
+.onboarding-next {
+  appearance: none;
+  flex: 1;
+  max-width: 240px;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(to right, var(--onb-gold-dark), var(--onb-gold-light));
+  color: #1c1f26;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.onboarding-next:active { transform: scale(0.98); }
+.onboarding-next svg { width: 18px; height: 18px; }
+
+.onboarding-skip:focus-visible,
+.onboarding-back:focus-visible,
+.onboarding-next:focus-visible,
+.onboarding-progress__segment:focus-visible {
+  outline: 2px solid var(--onb-gold-light);
+  outline-offset: 3px;
 }
 
-.onboarding-next.btn.btn--primary {
-  min-width: 108px;
-  background: linear-gradient(135deg, #583714 0%, #ffeb97 100%);
-  color: #241a06;
-  border-color: transparent;
+/* ---- Drawn scene (js/components/power-scene.js) ---- */
+.lw-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 360 / 220;
+  overflow: hidden;
+}
+.lw-scene > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lw-scene__beacon,
+.lw-scene__pulse,
+.lw-scene__spark,
+.lw-scene__torch {
+  position: absolute;
+  pointer-events: none;
+}
+.lw-scene__beacon,
+.lw-scene__pulse,
+.lw-scene__spark {
+  aspect-ratio: 1;
+  translate: -50% -50%;
 }
 
-.onboarding-next.btn.btn--primary:hover {
-  background: linear-gradient(135deg, #6b451b 0%, #fff0ae 100%);
-  color: #241a06;
-  opacity: 1;
+/* Red aviation light on the phone mast. */
+.lw-scene__beacon {
+  border-radius: 50%;
+  background: #ff4d4d;
+  box-shadow: 0 0 4px #ff4d4d;
+  animation: lwSceneBeacon 1.1s linear infinite;
+}
+@keyframes lwSceneBeacon {
+  0% { opacity: 0.15; }
+  18% { opacity: 1; }
+  100% { opacity: 0.15; }
 }
 
-@media (max-width: 420px) {
-  .onboarding-card {
-    padding: 20px 16px 14px;
-    /* The shorthand above resets padding-top/bottom, which silently
-       dropped the notch/home-indicator clearance the base rule sets
-       via env(safe-area-inset-*) — restore it here. This breakpoint
-       covers almost every phone, so losing it here meant losing it
-       everywhere that actually matters. */
-    padding-top: calc(20px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .onboarding-slide {
-    min-height: calc(100svh - 132px);
-  }
-
-  .onboarding-next {
-    min-width: 104px;
-    min-height: 42px;
-  }
-
-  /* Disclaimer labels ("Live but time-sensitive:", etc.) are too
-     long to sit inline with the description on narrow screens —
-     stack the bold label on its own line above the text instead
-     of letting it wrap awkwardly mid-word. */
-  .onboarding-slide__points--disclaimer li {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-
-  .onboarding-slide__points--disclaimer li::before {
-    display: none;
-  }
-
-  .onboarding-slide__points--disclaimer strong {
-    display: block;
-    font-size: 0.9rem;
-  }
+/* Rings rising from each report pin. */
+.lw-scene__pulse {
+  border-radius: 50%;
+  border: 1.5px solid #ff7a7e;
+  opacity: 0;
+  animation: lwScenePulse 2.2s cubic-bezier(0.33, 1, 0.68, 1) infinite;
+}
+@keyframes lwScenePulse {
+  0% { opacity: 0; transform: scale(0.3); }
+  7% { opacity: 0.8; }
+  73% { opacity: 0; transform: scale(1.4); }
+  100% { opacity: 0; transform: scale(1.4); }
 }
 
-/* ============================================================
-   Short viewports (landscape phones, small-height devices)
-   .onboarding-card intentionally has no scroll (overflow-y:hidden),
-   so on a short screen the fix has to be shrinking the content,
-   not letting it scroll. Only spacing/sizing, same layout.
-   ============================================================ */
+/* Flicker at the two ends of the snapped conductor. */
+.lw-scene__spark {
+  opacity: 0.3;
+  animation: lwSceneSpark 1.24s linear infinite;
+}
+.lw-scene__spark svg { display: block; width: 100%; height: 100%; }
+@keyframes lwSceneSpark {
+  0% { opacity: 0.3; transform: scale(0.6); }
+  5% { opacity: 1; transform: scale(1.1); }
+  12% { opacity: 0.44; transform: scale(0.7); }
+  16% { opacity: 0.93; transform: scale(1.05); }
+  27% { opacity: 0.3; transform: scale(0.6); }
+  100% { opacity: 0.3; transform: scale(0.6); }
+}
 
-@media (max-height: 700px) {
-  .onboarding-card {
-    padding-top: calc(16px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  }
+/* Someone's torch behind one dark window. */
+.lw-scene__torch {
+  background: #b8c9ff;
+  opacity: 0.28;
+  animation: lwSceneTorch 1.06s ease-in-out infinite;
+}
+@keyframes lwSceneTorch {
+  0% { opacity: 0.25; }
+  36% { opacity: 0.19; }
+  60% { opacity: 0.32; }
+  100% { opacity: 0.25; }
+}
 
-  .onboarding-slide {
-    justify-content: center;
-    gap: 10px;
-    min-height: calc(100dvh - 120px);
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-overlay,
+  .onboarding-header,
+  .onboarding-scroll,
+  .onboarding-footer,
+  .onboarding-step,
+  .onboarding-step.is-leaving,
+  .onboarding-step.is-arriving {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    transform: none !important;
   }
+  .lw-scene__beacon,
+  .lw-scene__pulse,
+  .lw-scene__spark,
+  .lw-scene__torch {
+    animation: none;
+  }
+  .lw-scene__beacon { opacity: 1; }
+  .lw-scene__spark { opacity: 0.86; }
+  .lw-scene__pulse { opacity: 0; }
+}
 
-  .onboarding-slide__icon {
-    width: 42px;
-    height: 42px;
-    margin-bottom: 0;
-  }
-
-  .onboarding-slide h2 {
-    font-size: clamp(1.3rem, 3vw, 1.7rem);
-  }
-
-  .onboarding-slide p {
-    font-size: 0.92rem;
-    line-height: 1.5;
-  }
-
-  .onboarding-slide__points li {
-    padding: 9px 12px;
-    font-size: 0.88rem;
-  }
-
-  .onboarding-footer {
-    padding-top: 12px;
-  }
+/* Wider screens: keep the phone-sized column, centred, with more air. */
+@media (min-width: 720px) {
+  .onboarding-header { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); }
+  .onboarding-scroll { padding-top: 34px; }
+  .onboarding-footer { padding-bottom: 34px; }
 }

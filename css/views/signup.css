@@ -1152,3 +1152,46 @@ body:has(#view-signup:not([hidden])) #view-signup {
     outline: 2px solid var(--brand2, #4A90D9);
     outline-offset: 2px;
 }
+/* ---- Residential location field (opens the "Where do you live?" flow) ----
+   Same field as the mobile sign-up screen: the place name with its
+   district/region underneath once confirmed, and Find / Change on the right. */
+.signup-location {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 8px 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.055);
+    color: #fff;
+    font-family: var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color .15s ease, background .15s ease, opacity .15s ease;
+}
+.signup-location:active { opacity: .85; }
+.signup-location:focus-visible { outline: none; border-color: var(--brand2); box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.22); }
+.signup-location.is-set { min-height: 64px; }
+.signup-location__icon { width: 18px; height: 18px; flex: 0 0 auto; color: var(--brand2); }
+.signup-location__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.signup-location__name {
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.signup-location__name.is-placeholder { color: rgba(255, 255, 255, 0.45); font-weight: 400; }
+.signup-location__context {
+    margin-top: 1px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: .72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.signup-location__action { flex: 0 0 auto; color: var(--brand2); font-size: .8rem; font-weight: 700; }

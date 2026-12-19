@@ -1402,3 +1402,19 @@ a.btn.btn--ghost.login-create-btn:focus-visible,
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
 }
+/* "Create account" on the sign-in card uses the same dark-gold to
+   light-gold gradient as the onboarding Continue button, as in the
+   mobile app. Placed last so it wins over the earlier amber rules. */
+#view-login .login-card a.btn.btn--ghost.login-create-btn,
+#view-login .login-card .login-create-btn,
+#view-login .login-create-btn {
+  background: linear-gradient(to right, #583714, #ffeb97);
+  border-color: transparent;
+  color: #241a06;
+  box-shadow: none;
+}
+#view-login .login-card a.btn.btn--ghost.login-create-btn:hover,
+#view-login .login-create-btn:hover {
+  background: linear-gradient(to right, #6b451b, #fff0ae);
+  color: #241a06;
+}

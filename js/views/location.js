@@ -86,7 +86,7 @@
     const OFFLINE_FALLBACK_LOCATIONS = [
         { name: 'Asokwa', locationKey: 'asokwa', lat: 6.6650, lng: -1.6100 },
         { name: 'Adum', locationKey: 'adum', lat: 6.6926, lng: -1.6244 },
-        { name: 'Suame', locationKey: 'suame', lat: 6.7239, lng: -1.6367 },
+        { name: 'Suame', locationKey: 'suame', lat: 6.7150, lng: -1.6325 },
         { name: 'Ahodwo', locationKey: 'ahodwo', lat: 6.6650, lng: -1.6350 },
         { name: 'Nhyiaeso', locationKey: 'nhyiaeso', lat: 6.6733, lng: -1.6067 },
         { name: 'Tafo', locationKey: 'tafo', lat: 6.7264, lng: -1.5850 },

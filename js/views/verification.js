@@ -79,13 +79,21 @@
         continueBtn.classList.add('is-loading');
 
         try {
-            const response = await fetchWithBackendTimeout(`${API_URL}/verify`, {
+            // verificationId ties the code to the request that sent it.
+            const verifyBody = { emailPhone, code: otpValue, verificationId: getVerificationValue('verificationId') || undefined };
+            const postVerify = (extra) => fetchWithBackendTimeout(`${API_URL}/verify`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ emailPhone, code: otpValue })
+                body: JSON.stringify({ ...verifyBody, ...extra })
             });
-
-            const result = await response.json();
+            let response = await postVerify();
+            let result = await response.json();
+            // After many wrong codes from one network the backend also asks
+            // for a Turnstile check before it accepts more attempts.
+            if (!response.ok && result.code === 'CAPTCHA_REQUIRED') {
+                response = await postVerify({ turnstileToken: await window.LWSecurity.getTurnstileToken('verify') });
+                result = await response.json();
+            }
 
             if (!response.ok) {
                 errorMsg.textContent = result.error || 'Incorrect code';
@@ -127,7 +135,7 @@
                 localStorage.setItem('app_temp_expires_at', String(Date.now() + oneDayMs));
             }
 
-            ['userIdentifier', 'maskedContact', 'pendingUserId',
+            ['userIdentifier', 'maskedContact', 'pendingUserId', 'verificationId',
              'rememberMePending', 'chatHandle', 'signupUser'
             ].forEach(k => {
                 sessionStorage.removeItem(k);
@@ -279,10 +287,11 @@
             errorMsg.textContent = '';
 
             try {
+                const turnstileToken = await window.LWSecurity.getTurnstileToken('resend');
                 const response = await fetch(`${API_URL}/resend`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ emailPhone })
+                    body: JSON.stringify({ emailPhone, verificationId: getVerificationValue('verificationId') || undefined, turnstileToken })
                 });
                 const result = await response.json();
 

@@ -805,7 +805,7 @@ html[data-theme="light"] .chat-message__text {
 .chat-scope-option.is-active {
   border-color: color-mix(in srgb, var(--teal) 60%, var(--border-soft));
   background: var(--teal-dim);
-  color: var(--teal);
+  color: #fff;
 }
 
 .chat-scope-option:focus-visible {

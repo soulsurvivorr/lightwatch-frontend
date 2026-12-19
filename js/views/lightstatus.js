@@ -576,11 +576,23 @@ async function toggleLightStatus() {
             statusPillTextEl.innerHTML = `<span class="${pendingIconClass}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" fill="currentColor"/></svg></span><span>${pendingText}</span>`;
         }
 
-        const res = await fetch(`${API_BASE}/lightstatus`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ location: currentLocation, status: nextStatus, userId: reporterId })
-        });
+        let res;
+        try {
+            res = await fetch(`${API_BASE}/lightstatus`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ location: currentLocation, status: nextStatus, userId: reporterId })
+            });
+        } catch (netErr) {
+            // No connection: keep the report and send it when the
+            // connection is back (services/resilience.js). The hero goes
+            // back to the last confirmed status until it is really sent.
+            if (window.LWReportQueue && currentLocation) {
+                window.LWReportQueue.add({ location: currentLocation, status: nextStatus, userId: reporterId });
+                window.lwToast?.(`You're offline. Your light ${nextStatus} report will be sent when you're back online.`, 5000);
+            }
+            throw netErr;
+        }
         if (!res.ok) throw new Error('report failed');
         const record = await res.json();
         paintPrimaryStatus({ status: record.status, reportedAt: record.reportedAt });
