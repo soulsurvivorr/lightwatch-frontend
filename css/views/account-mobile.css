@@ -2,9 +2,6 @@
    Account tab arranged like the mobile app (js/views/account-mobile.js).
    ============================================================ */
 
-/* Delete account closes the page, under Sign out (as on the phone). */
-#view-account #accountDeleteZone { order: 100; }
-
 /* Region is folded into the single "Location" row. */
 #view-account.am-page .detail-row--static:has(#acctProfileRegion) { display: none; }
 

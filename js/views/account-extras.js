@@ -68,25 +68,27 @@
 
     // ---------------- 2. Delete account ----------------
     function mountDelete() {
-        const zone = $('accountSignOutZone');
-        if (!zone || $('accountDeleteZone')) return;
-        const box = document.createElement('div');
-        box.className = 'danger-zone danger-zone--delete';
-        box.id = 'accountDeleteZone';
-        box.innerHTML =
-            '<div class="danger-zone__title">Delete account</div>' +
-            '<div class="danger-zone__sub">Removes your account, your posts and replies, saved news, follows and notification settings. Light reports you sent stay in the totals without your name. This cannot be undone.</div>' +
-            '<button type="button" class="btn btn--ghost danger-zone__delete-btn" id="accountDeleteBtn">Delete my account</button>';
-        zone.insertAdjacentElement('afterend', box);
-        box.querySelector('#accountDeleteBtn').addEventListener('click', deleteAccount);
+        // The section itself is in index.html: a closed row at the end of
+        // "About & support", away from Sign out. The button only works
+        // once DELETE has been typed, so a stray tap cannot delete anything.
+        const btn = $('accountDeleteBtn');
+        const input = $('accountDeleteConfirm');
+        if (!btn || !input || btn.dataset.bound) return;
+        btn.dataset.bound = '1';
+        const armed = () => input.value.trim().toUpperCase() === 'DELETE';
+        input.addEventListener('input', () => { btn.disabled = !armed(); });
+        btn.addEventListener('click', (e) => { if (armed()) deleteAccount(e); });
+        // Closing the row, or leaving the page, clears what was typed.
+        const disarm = () => { input.value = ''; btn.disabled = true; };
+        $('accountDeleteZone')?.querySelector('.accordion-item__trigger')?.addEventListener('click', disarm);
+        window.addEventListener('lw:route-changed', disarm);
     }
 
     async function deleteAccount(e) {
         const btn = e.currentTarget;
         const s = session();
         if (!s?.token || btn.disabled) return;
-        if (!window.confirm('Delete your LightWatch account? Your posts, replies, saved news and follows will be removed.')) return;
-        if (!window.confirm('This cannot be undone. Delete your account permanently?')) return;
+        if (!window.confirm('Delete your LightWatch account permanently? Your posts, replies, saved news and follows will be removed. This cannot be undone.')) return;
         btn.disabled = true;
         btn.textContent = 'Deleting…';
         try {
@@ -96,7 +98,7 @@
             window.lwToast?.('Your account has been deleted.');
             if (typeof signOut === 'function') signOut();
         } catch (err) {
-            btn.disabled = false;
+            btn.disabled = ($('accountDeleteConfirm')?.value || '').trim().toUpperCase() !== 'DELETE';
             btn.textContent = 'Delete my account';
             window.lwToast?.(err?.message && !/Failed to fetch/i.test(err.message) ? err.message : 'Could not reach LightWatch. Check your connection and try again.', 5000);
         }

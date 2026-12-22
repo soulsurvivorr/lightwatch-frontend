@@ -8,7 +8,8 @@
 //    Notifications (Power at your places · Reminders · Community chat)
 //    Display       (Appearance · Home screen · Community report chat ·
 //                   Comfort & data)
-//    Recent chat activity · About & support · Sign out · Delete account
+//    Recent chat activity · About & support (Delete account is its last,
+//    closed row) · Sign out
 //
 //  Nothing is re-wired: every switch keeps its id and its handler in
 //  account.js. This file only re-orders cards and replaces labels.

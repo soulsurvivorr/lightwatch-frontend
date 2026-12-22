@@ -292,12 +292,20 @@
 }
 
 /* ---- Account: delete account (js/views/account-extras.js) ---- */
-.danger-zone--delete { margin-top: 12px; }
-.danger-zone--delete .danger-zone__title { color: var(--red, #e5484d); }
-.danger-zone__delete-btn {
-  border-color: color-mix(in srgb, var(--red, #e5484d) 45%, transparent) !important;
-  color: var(--red, #e5484d) !important;
+/* A plain, closed row in "About & support" — it must not look like the
+   Sign out box. Red appears only on the armed button. */
+.accordion-item--delete .accordion-item__trigger-text { color: var(--text-muted); }
+.delete-confirm__label { display: block; margin: 14px 0 6px; font-size: 0.78rem; color: var(--text-muted); }
+.delete-confirm__input {
+  display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; margin: 0 0 10px;
+  border: 1px solid var(--border-strong, var(--border-soft)); border-radius: var(--radius-sm, 10px);
+  background: var(--bg-panel-raised); color: var(--text-bright);
+  font-family: var(--font-body); font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase;
 }
+.delete-confirm__input::placeholder { color: var(--text-faint); opacity: 0.6; }
+.delete-confirm__btn { width: 100%; }
+.delete-confirm__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.delete-confirm__btn:not(:disabled) { border-color: var(--red, #e5484d) !important; color: var(--red, #e5484d) !important; }
 .danger-zone__delete-btn:disabled { opacity: 0.6; cursor: default; }
 .lw-residence-change {
   margin-left: 8px; padding: 0; border: 0; background: none;

@@ -3468,6 +3468,28 @@
               </div>
             </div>
 
+            <!-- Delete account: kept closed and plain here, well away from
+                 Sign out, and only armed once DELETE is typed
+                 (js/views/account-extras.js). -->
+            <div class="accordion-item accordion-item--delete" id="accountDeleteZone">
+              <button type="button" class="accordion-item__trigger" aria-expanded="false" aria-controls="acc-panel-delete">
+                <span class="accordion-item__trigger-text">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6h12M8 6V4.5h4V6M6 6l.6 9.5h6.8L14 6M8.5 9v4M11.5 9v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Delete account
+                </span>
+                <svg class="accordion-item__chevron" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="accordion-item__panel" id="acc-panel-delete">
+                <div class="accordion-item__panel-inner">
+                  <p>This is not signing out. Deleting removes your account for good: your posts and replies, saved news, follows and notification settings. Light reports you sent stay in the totals without your name. <strong>It cannot be undone.</strong></p>
+                  <p>Only want to leave this device? Use <strong>Log out of LightWatch</strong> at the bottom of this page instead.</p>
+                  <label class="delete-confirm__label" for="accountDeleteConfirm">Type <strong>DELETE</strong> to confirm</label>
+                  <input type="text" class="delete-confirm__input" id="accountDeleteConfirm" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="DELETE" />
+                  <button type="button" class="btn btn--ghost delete-confirm__btn" id="accountDeleteBtn" disabled>Delete my account</button>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 
