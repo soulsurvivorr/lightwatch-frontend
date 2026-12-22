@@ -79,6 +79,53 @@
             reminders.appendChild(daily);
         }
 
+        // Card headings and their one-line descriptions, as on the phone.
+        const CARDS = {
+            'Recent chat activity': ['Activity & bookmarks', 'Messages, saved news, likes, reposts and muted accounts'],
+            'About & support': ['About & support', 'Service information, reporting guidance and customer support'],
+        };
+        view.querySelectorAll('.card__title').forEach((el) => {
+            const next = CARDS[el.textContent.trim()];
+            if (!next) return;
+            el.textContent = next[0];
+            const meta = el.parentElement.querySelector('.card__meta');
+            if (meta) meta.textContent = next[1];
+        });
+        // Display's subtitle says what is set: "Dark theme · Default text".
+        const themeSelect = document.getElementById('prefThemeSelect');
+        const largeText = document.getElementById('prefLargerText');
+        const displayMeta = display?.querySelector('.card__meta');
+        const paintDisplayMeta = () => {
+            if (!displayMeta) return;
+            const mode = themeSelect?.value === 'device' ? 'System' : themeSelect?.value === 'light' ? 'Light' : 'Dark';
+            displayMeta.textContent = `${mode} theme · ${largeText?.checked ? 'Large' : 'Default'} text`;
+        };
+        paintDisplayMeta();
+        themeSelect?.addEventListener('change', paintDisplayMeta);
+        largeText?.addEventListener('change', paintDisplayMeta);
+        setTimeout(paintDisplayMeta, 1200);
+
+        // Settings the phone does not have (accent colour, card spacing,
+        // compact cards) are folded away rather than removed: their saved
+        // values keep working, and "More display options" brings them back.
+        const extras = ['Primary accent', 'Home card spacing', 'Compact report cards']
+            .map((title) => [...view.querySelectorAll('.pref-row__title')].find((el) => el.textContent.trim() === title)?.closest('.pref-row'))
+            .filter(Boolean);
+        if (extras.length && display && !display.querySelector('.am-more')) {
+            extras.forEach((row) => row.classList.add('am-extra'));
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'am-more';
+            more.setAttribute('aria-expanded', 'false');
+            more.textContent = 'More display options';
+            more.addEventListener('click', () => {
+                const open = display.classList.toggle('am-extras-open');
+                more.setAttribute('aria-expanded', open ? 'true' : 'false');
+                more.textContent = open ? 'Fewer display options' : 'More display options';
+            });
+            (display.querySelector('.pref-group:last-of-type') || display).insertAdjacentElement('afterend', more);
+        }
+
         // One "Location" row (town, region) in place of Region + City.
         const cityLabel = document.querySelector('#cityRowToggle .detail-row__label');
         if (cityLabel) cityLabel.textContent = 'Location';

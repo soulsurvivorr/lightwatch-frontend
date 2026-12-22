@@ -203,9 +203,12 @@
             L.control.zoom({ position: 'topright' }).addTo(map);
         }
 
-        // Dark OSM basemap (CARTO's free "dark_all" tiles — OpenStreetMap
-        // data underneath, no Google Maps, no API key).
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        // CARTO basemap (OpenStreetMap data underneath), in the app's theme.
+        // CARTO now stamps "API KEY REQUIRED" on tiles requested without a
+        // key, so the key from config.js goes on every tile request.
+        const cartoKey = window.LW_CARTO_API_KEY ? `?key=${encodeURIComponent(window.LW_CARTO_API_KEY)}` : '';
+        const cartoStyle = document.documentElement.getAttribute('data-theme') === 'light' ? 'light_all' : 'dark_all';
+        L.tileLayer(`https://{s}.basemaps.cartocdn.com/${cartoStyle}/{z}/{x}/{y}{r}.png${cartoKey}`, {
             subdomains: 'abcd',
             maxZoom: MAX_ZOOM
         }).addTo(map);

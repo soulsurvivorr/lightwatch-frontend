@@ -21,6 +21,7 @@
     let latestMergedNotifications = [];
     let searchQuery = '';
     let visibleLimit = NOTIFICATION_PAGE_SIZE;
+    let unreadOnly = false; // the summary card's "Unread only" switch
     let openSwipeCard = null;
     let swipePointerState = null;
     const NOTIF_SWIPE_WIDTH = 84;
@@ -30,6 +31,10 @@
         let list = notifications.filter(n => !getDeletedIds().has(n.id));
         if (activeFilter !== 'all') {
             list = list.filter(n => n._bucket === activeFilter);
+        }
+        if (unreadOnly) {
+            const read = getReadIds();
+            list = list.filter(n => !read.has(n.id));
         }
         if (searchQuery) {
             const q = searchQuery.toLowerCase();
@@ -77,8 +82,18 @@
         } catch { return null; }
     }
 
+    // News summaries arrive with HTML entities in them (&nbsp;, &#8217;),
+    // which used to show up as raw text on the card.
+    function decodeEntities(str) {
+        const text = String(str || '');
+        if (!/&(?:#\d+|#x[0-9a-f]+|[a-z]+);/i.test(text)) return text;
+        const box = document.createElement('textarea');
+        box.innerHTML = text;
+        return box.value.replace(/\u00a0/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    }
+
     function escapeHtml(str) {
-        return String(str || '')
+        return decodeEntities(str)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
@@ -256,6 +271,38 @@
             </article>`;
     }
 
+    // Summary card at the top (mobile NotificationsScreen's list header):
+    // how many are unread, then Unread only / Mark all read / Clear all.
+    function renderSummary(active, readIds) {
+        const toolbar = document.querySelector('#view-notifications .notif-toolbar');
+        if (!toolbar) return;
+        let box = document.getElementById('notifSummary');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'notifSummary';
+            box.className = 'notif-summary';
+            toolbar.insertAdjacentElement('beforebegin', box);
+        }
+        const unread = active.filter(n => !readIds.has(n.id)).length;
+        const where = getCurrentLocation ? String(getCurrentLocation() || '').split(',').slice(0, 2).map(s => s.trim()).filter(s => s && !/^your (area|location)$/i.test(s)).join(', ') : '';
+        box.innerHTML = `
+            <div class="notif-summary__top">
+                <span class="notif-summary__icon${unread ? ' is-unread' : ''}">${unread
+                    ? '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 2.500a6 6 0 0 0-6 6c0 6-2.500 7.500-2.500 7.500h17S18 14.500 18 8.500a6 6 0 0 0-6-6Zm-2 15.500a2 2 0 0 0 4 0h-4Z"/></svg>'
+                    : '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.500 12.500 4 4 8-9M10.500 15.500l1 1 8-9"/></svg>'}
+                    ${unread ? `<b>${unread > 99 ? '99+' : unread}</b>` : ''}</span>
+                <div class="notif-summary__copy">
+                    <strong>${unread ? `${unread} unread` : 'You’re all caught up'}</strong>
+                    <span>${active.length ? `${active.length} notification${active.length === 1 ? '' : 's'}${where ? ` · ${escapeHtml(where)}` : ''}` : 'Alerts for your area will land here'}</span>
+                </div>
+            </div>
+            ${active.length ? `<div class="notif-summary__actions">
+                <button type="button" data-action="notif-unread-only" class="${unreadOnly ? 'is-active' : ''}" aria-pressed="${unreadOnly ? 'true' : 'false'}">${unreadOnly ? 'Showing unread' : 'Unread only'}</button>
+                <button type="button" data-action="notif-mark-all" ${unread ? '' : 'disabled'}>Mark all read</button>
+                <button type="button" data-action="notif-clear-all" class="is-danger">Clear all</button>
+            </div>` : ''}`;
+    }
+
     function emptyStateHtml(message) {
         return `<div class="notif-empty"><p>${escapeHtml(message)}</p></div>`;
     }
@@ -315,12 +362,17 @@
         const visibleNotifications = filtered.slice(0, visibleLimit);
         const hasMore = filtered.length > visibleLimit;
 
+        renderSummary(activeNotifications, readIds);
+
         if (activeFilter === 'all') {
             groupedList.hidden = false;
             flatList.hidden = true;
 
+            // As on the phone: news sits in its own "Power news for you"
+            // block under the alerts, not mixed into the day groups.
             const groups = {};
-            visibleNotifications.forEach(n => {
+            const newsItems = visibleNotifications.filter(n => n._kind === 'news');
+            visibleNotifications.filter(n => n._kind !== 'news').forEach(n => {
                 const title = getGroupTitle(n.reportedAt);
                 if (!groups[title]) groups[title] = [];
                 groups[title].push(n);
@@ -332,10 +384,14 @@
                 if (!items || !items.length) return '';
                 return `
                     <div class="notif-group">
-                        <h2 class="notif-group__title">${title}</h2>
+                        <h2 class="notif-group__title"><span>${title}</span><i>${items.length}</i></h2>
                         <div class="notif-list">${items.map(n => renderCard(n, readIds)).join('')}</div>
                     </div>`;
-            }).join('') || emptyStateHtml('No notifications yet');
+            }).join('') + (newsItems.length ? `
+                    <div class="notif-group notif-group--news">
+                        <h2 class="notif-group__title"><span>Power news for you</span><i>${newsItems.length}</i></h2>
+                        <div class="notif-list">${newsItems.map(n => renderCard(n, readIds)).join('')}</div>
+                    </div>` : '') || emptyStateHtml(unreadOnly ? 'Nothing unread' : 'No notifications yet');
         } else {
             groupedList.hidden = true;
             flatList.hidden = false;
@@ -437,6 +493,9 @@
             if (card.dataset.action === 'open-news') {
                 window.__lwPendingReportPanel = 'news';
                 window.LWRouter?.navigate('chat');
+            } else if (card.dataset.action === 'open-chat' && card.dataset.chatId && window.LWReportSheets) {
+                // As on the phone: straight into the report's thread.
+                window.LWReportSheets.openThread(card.dataset.chatId);
             } else if (card.dataset.action === 'open-chat' && card.dataset.chatId) {
                 const params = new URLSearchParams({
                     chatId: card.dataset.chatId,
@@ -517,6 +576,22 @@
         page.addEventListener('click', (e) => {
             if (e.target.closest('[data-action="load-more-notifications"]')) {
                 visibleLimit += NOTIFICATION_PAGE_SIZE;
+                render();
+                return;
+            }
+            const summaryAction = e.target.closest('#notifSummary [data-action]');
+            if (summaryAction) {
+                const live = latestMergedNotifications.filter(n => !getDeletedIds().has(n.id));
+                if (summaryAction.dataset.action === 'notif-unread-only') {
+                    unreadOnly = !unreadOnly;
+                    visibleLimit = NOTIFICATION_PAGE_SIZE;
+                } else if (summaryAction.dataset.action === 'notif-mark-all') {
+                    markIdsRead(live.map(n => n.id));
+                } else if (summaryAction.dataset.action === 'notif-clear-all') {
+                    if (!live.length || !window.confirm(`Clear all ${live.length} notification${live.length === 1 ? '' : 's'}? This can’t be undone.`)) return;
+                    markIdsDeleted(live.map(n => n.id));
+                    window.lwToast?.(`${live.length} notification${live.length === 1 ? '' : 's'} cleared`);
+                }
                 render();
                 return;
             }

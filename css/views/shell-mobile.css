@@ -1,0 +1,135 @@
+/* ============================================================
+   App shell drawn like the mobile app (js/views/shell-mobile.js):
+   the bottom nav and the Home status card's backdrop.
+   Loaded last; the older nav rules use !important, so these do too.
+   ============================================================ */
+
+/* ---------------- Bottom nav ---------------- */
+@media (max-width: 540px) {
+  :root {
+    /* Clear of the phone's swipe-up gesture bar, as on the mobile app
+       (21.5px there; more when the system reports a taller inset). */
+    --nm-bottom: max(21.5px, calc(var(--lw-inset-bottom, env(safe-area-inset-bottom, 0px)) + 8px));
+    --nm-label: #4f576b;
+    --nm-active: var(--teal, #2bb8a3);
+  }
+  :root[data-theme="dark"] { --nm-label: #c2d6f2; --nm-active: #6eead7; }
+
+  html body #bottom_nav_wrapper.nm-nav {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    height: auto !important; margin: 0 !important; padding: 0 0 var(--nm-bottom) !important;
+    background: none !important; border: 0 !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    pointer-events: none;
+  }
+  #bottom_nav_wrapper.nm-nav .nm-shape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 -2px 8px rgba(0, 0, 0, 0.16)); }
+  #bottom_nav_wrapper.nm-nav .nm-shape path { fill: var(--bg-deep); pointer-events: auto; }
+
+  html body #bottom_nav_wrapper.nm-nav .bottom-icons-container {
+    position: relative; display: flex !important; align-items: flex-end; justify-content: center; gap: 10.5px;
+    width: 100% !important; max-width: none !important; height: auto !important; min-height: 0 !important;
+    margin: 0 !important; padding: 1px 0 10px !important; box-sizing: border-box;
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important; pointer-events: none;
+  }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-link {
+    position: relative; flex: 0 1 64px; width: 64px; min-width: 0; min-height: 0 !important; height: auto !important;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
+    margin: 0 !important; padding: 0 0 1px !important; border: 0 !important; border-radius: 12px; background: none !important; box-shadow: none !important;
+    color: var(--nm-label) !important; text-decoration: none; transform: none !important; pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The phone has no indicator line above the active tab. */
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-link::before,
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-link::after { display: none !important; }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-link--active { color: var(--nm-active) !important; }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-icon {
+    position: relative; width: 18px !important; height: 18px !important; margin: 0 !important; padding: 0 !important;
+    display: flex !important; align-items: center; justify-content: center; overflow: visible;
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important; color: inherit !important;
+  }
+  html body #bottom_nav_wrapper.nm-nav .nm-ico { width: 22px !important; height: 22px !important; flex: 0 0 auto; color: inherit; stroke: none; }
+  #bottom_nav_wrapper.nm-nav .nm-ico--fill { display: none; }
+  #bottom_nav_wrapper.nm-nav .bottom-nav-link--active .nm-ico--fill { display: block; }
+  #bottom_nav_wrapper.nm-nav .bottom-nav-link--active .nm-ico--line { display: none; }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-label {
+    display: block !important; margin: 0 !important; font-family: var(--font-body); font-size: 11px !important; line-height: 12px !important;
+    letter-spacing: 0.08px; font-weight: 600 !important; color: inherit !important; opacity: 1 !important; white-space: nowrap;
+  }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-link--active .bottom-nav-label { font-weight: 700 !important; }
+
+  /* Report: the blue disc with a plus, sitting in the bar's scoop. */
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-link--elevated { color: var(--nm-label) !important; }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-icon--elevated {
+    width: 51px !important; height: 51px !important; margin: -8px 0 4px !important; border-radius: 50% !important;
+    background: var(--brand2, #4a90d9) !important; color: #fff !important; box-shadow: none !important; border: 0 !important;
+  }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-icon--elevated .nm-ico { width: 26px !important; height: 26px !important; }
+  html body #bottom_nav_wrapper.nm-nav .bottom-nav-link:active .bottom-nav-icon { opacity: 0.7; }
+
+  /* Pages end above the taller bar. */
+  body { --nm-clear: calc(96px + var(--nm-bottom)); }
+  #appShell section[data-view] > main.page,
+  #appShell section[data-view] > .page { padding-bottom: var(--nm-clear) !important; }
+  #view-chat .community-fab.community-fab--pill { bottom: calc(84px + var(--nm-bottom)) !important; }
+}
+
+/* ---------------- Home status backdrop ---------------- */
+#view-home .hg-card .lw-hero-city { display: none !important; }
+#view-home .hg-card .lwx-hero-bg { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+#view-home .hg-card .hg-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#view-home .hg-card .hg-glow { stop-color: #4a90d9; transition: stop-color 0.4s ease; }
+#view-home .hg-card[data-hg-state="on"] .hg-glow { stop-color: #2fbf6e; }
+#view-home .hg-card[data-hg-state="off"] .hg-glow { stop-color: #e5484d; }
+#view-home .hg-card.lw-status-hero.lwx-hero-visual::after { display: none; }
+#view-home .hg-card.lw-status-hero { min-height: 180px; border: 1px solid var(--border-soft); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); }
+
+/* ---------------- Report header: clear of the status bar ---------------- */
+#view-chat .rm-panel .community-banner { padding-top: calc(12px + var(--lw-inset-top, env(safe-area-inset-top, 0px))); }
+
+/* ---------------- Home: Did you know? (js/views/didyouknow-mobile.js) ---------------- */
+.dyk { --dyk: #4a90d9; position: relative; width: 100%; box-sizing: border-box; padding: 13px 15px 0; overflow: hidden;
+  border: 1px solid var(--border-soft); border-radius: var(--radius-md, 18px); font-family: var(--font-body);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--dyk) 10%, transparent), transparent 70%), var(--bg-panel);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16); transition: background 0.3s ease; }
+.dyk__head { display: flex; align-items: center; gap: 9px; }
+.dyk__headicon { width: 28px; height: 28px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--dyk) 12%, transparent); color: var(--dyk); flex: 0 0 auto; }
+.dyk__head strong { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; color: var(--text-bright); }
+.dyk__tag { padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--dyk) 24%, transparent); background: color-mix(in srgb, var(--dyk) 10%, transparent); color: var(--dyk); font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; }
+.dyk__body { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; }
+.dyk__fact { flex: 1; min-width: 0; min-height: 112px; display: flex; flex-direction: column; justify-content: center; padding-right: 2px; opacity: 0; transform: translateX(var(--from, 14px)); touch-action: pan-y; }
+.dyk__fact.is-in { opacity: 1; transform: none; transition: opacity 0.26s ease, transform 0.26s ease; }
+.dyk__text { margin: 0; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--text-bright); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dyk__detail { margin: 5px 0 0; font-size: 12.5px; line-height: 18px; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dyk__well { flex: 0 0 54px; width: 54px; height: 54px; margin-top: 4px; border-radius: 15px; border: 1px solid var(--border-soft); background: var(--bg-panel-raised); color: var(--dyk); display: flex; align-items: center; justify-content: center; }
+.dyk__foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 0 12px; border-top: 1px solid var(--border-soft); }
+.dyk__track { flex: 1; height: 3px; border-radius: 2px; overflow: hidden; background: var(--border-soft); }
+.dyk__track i { display: block; height: 100%; border-radius: 2px; background: var(--dyk); transform-origin: left; transform: scaleX(0); }
+@keyframes dyk-run { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.dyk__nav { width: 30px; height: 30px; padding: 0; border-radius: 10px; border: 1px solid var(--border-soft); background: none; color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto; -webkit-tap-highlight-color: transparent; }
+.dyk__nav--next { border-color: color-mix(in srgb, var(--dyk) 33%, transparent); background: color-mix(in srgb, var(--dyk) 8%, transparent); color: var(--dyk); }
+.dyk__nav:active { background: color-mix(in srgb, var(--dyk) 15%, transparent); }
+
+/* Nav icons take the tab's colour, whatever older rules say. */
+html body #bottom_nav_wrapper.nm-nav .nm-ico { color: inherit !important; }
+html body #bottom_nav_wrapper.nm-nav .bottom-nav-link--active .bottom-nav-icon { color: var(--nm-active) !important; }
+
+/* ---------------- Notifications, as on the phone ---------------- */
+#view-notifications .notif-summary { margin: 4px 0 12px; border: 1px solid var(--border-soft); border-radius: 20px; background: var(--bg-panel); overflow: hidden; }
+#view-notifications .notif-summary__top { display: flex; align-items: center; gap: 12px; padding: 14px; }
+#view-notifications .notif-summary__icon { position: relative; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--border-soft); background: var(--bg-panel-raised); color: #2fbf6e; display: flex; align-items: center; justify-content: center; }
+#view-notifications .notif-summary__icon.is-unread { border-color: rgba(74, 144, 217, 0.33); background: rgba(74, 144, 217, 0.13); color: #4a90d9; }
+#view-notifications .notif-summary__icon b { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; border: 2px solid var(--bg-deep); background: #e5484d; color: #fff; font-size: 9.5px; font-weight: 700; line-height: 14px; text-align: center; }
+#view-notifications .notif-summary__copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#view-notifications .notif-summary__copy strong { font-size: 15.5px; font-weight: 700; color: var(--text-bright); }
+#view-notifications .notif-summary__copy span { font-size: 12px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view-notifications .notif-summary__actions { display: flex; border-top: 1px solid var(--border-soft); }
+#view-notifications .notif-summary__actions button { flex: 1; min-width: 0; padding: 11px 4px; border: 0; background: none; color: var(--text-muted); font-family: var(--font-body); font-size: 12px; font-weight: 700; cursor: pointer; }
+#view-notifications .notif-summary__actions button + button { border-left: 1px solid var(--border-soft); }
+#view-notifications .notif-summary__actions button.is-active { color: #4a90d9; }
+#view-notifications .notif-summary__actions button.is-danger { color: #e5484d; }
+#view-notifications .notif-summary__actions button:disabled { opacity: 0.45; cursor: default; }
+#view-notifications .notif-group__title { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.3px; color: var(--text-muted); }
+#view-notifications .notif-group__title i { font-style: normal; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border-soft); background: var(--bg-panel); color: var(--text-faint); font-size: 10.5px; font-weight: 700; }
+#view-notifications .notif-group__title::after { content: ""; flex: 1; height: 1px; background: var(--border-soft); }
+#view-notifications .notif-summary { width: 100%; box-sizing: border-box; align-self: stretch; }

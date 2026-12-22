@@ -9,3 +9,10 @@
 #view-account.am-page .pref-group__title { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-faint); }
 #view-account.am-page .pref-row__title { font-size: 14px; font-weight: 700; color: var(--text-bright); }
 #view-account.am-page .pref-row__sub { font-size: 12px; line-height: 17px; color: var(--text-muted); }
+
+/* The phone has no intro paragraph inside Display / Notifications. */
+#view-account.am-page .pref-group__intro { display: none; }
+/* Web-only display settings, folded behind "More display options". */
+#view-account.am-page .am-extra { display: none; }
+#view-account.am-page .am-extras-open .am-extra { display: grid; }
+#view-account.am-page .am-more { display: block; width: 100%; margin: 6px 0 2px; padding: 10px; border: 0; background: none; color: var(--text-muted); font-family: var(--font-body); font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }

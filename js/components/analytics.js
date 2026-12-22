@@ -201,6 +201,10 @@ function initBackButton() {
     if (!AppPlugin?.addListener) return;
 
     AppPlugin.addListener('backButton', () => {
+        // Priority 0: a full-screen page opened from Report (thread,
+        // profile, search) or the news reader closes first.
+        if (window.LWReportSheets?.closeTop()) return;
+
         // Priority 1: close chat if it's open full-screen on mobile.
         const card = document.querySelector('.chat-card--mobile-open');
         if (card && typeof window.setMobileChatOpen === 'function') {

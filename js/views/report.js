@@ -1512,6 +1512,7 @@ function buildMessageEl(chat, isOwn, enterAnimationClass, replyCount, isLatestOw
     el.className = isOwn ? "chat-message report-card chat-message--own" : "chat-message report-card";
     if (enterAnimationClass) el.classList.add(enterAnimationClass);
     el.dataset.chatId   = chat._id || chat.id || "";
+    el.dataset.handle   = chat.handle || "";
     el.dataset.createdAt = chat.createdAt;
 
     // Both audiences (Local and Global) mix multiple people in one feed,
